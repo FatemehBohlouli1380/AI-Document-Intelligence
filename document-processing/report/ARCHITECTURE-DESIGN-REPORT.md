@@ -1,595 +1,659 @@
 # AI Document Intelligence
 ## Software Architecture Design Report
 
-### 1. Introduction
+### ۱. مقدمه
 
-#### 1.1 Project Overview
+#### ۱.۱ معرفی پروژه
 
-AI Document Intelligence is an intelligent document processing and question-answering system designed to help users extract, organize, search, and understand information from PDF and Word documents.
+سامانه هوشمند پردازش اسناد (AI Document Intelligence) یک سیستم هوشمند برای پردازش اسناد و پاسخ‌گویی به پرسش‌های کاربران است که با هدف استخراج، سازمان‌دهی، جست‌وجو و درک اطلاعات موجود در اسناد PDF و Word طراحی شده است.
 
-The system uses Artificial Intelligence and Retrieval-Augmented Generation (RAG) to provide answers based on the content of uploaded documents.
+این سامانه با بهره‌گیری از هوش مصنوعی (Artificial Intelligence) و معماری تولید تقویت‌شده با بازیابی اطلاعات (Retrieval-Augmented Generation یا RAG)، پاسخ‌هایی مبتنی بر محتوای اسناد بارگذاری‌شده ارائه می‌دهد.
 
-Users can upload their documents, ask questions about their content, receive summarized information, and view relevant sources and page references supporting the generated answers.
+کاربران می‌توانند اسناد خود را در سامانه بارگذاری کنند، درباره محتوای آن‌ها پرسش بپرسند، خلاصه‌ای از اطلاعات دریافت کنند و منابع مرتبط و شماره صفحات پشتیبان پاسخ‌های تولیدشده را مشاهده کنند.
 
-#### 1.2 Project Objectives
+#### ۱.۲ اهداف پروژه
 
-The main objectives of the system are:
+اهداف اصلی این سامانه عبارت‌اند از:
 
-- Support uploading PDF and Word documents.
-- Extract text from digital and scanned documents using text extraction and OCR.
-- Divide extracted text into smaller chunks for efficient processing.
-- Generate vector embeddings and store them for semantic search.
-- Retrieve relevant document sections based on user questions.
-- Generate context-aware answers using Large Language Models (LLMs).
-- Provide references to relevant document pages and sections.
-- Support asynchronous document processing.
-- Maintain privacy, security, and user data isolation.
+- پشتیبانی از بارگذاری اسناد با قالب‌های PDF و Word.
+- استخراج متن از اسناد دیجیتال و اسکن‌شده با استفاده از روش‌های استخراج متن و تشخیص نوری نویسه‌ها (OCR).
+- تقسیم متن استخراج‌شده به بخش‌های کوچک‌تر (Chunk) به‌منظور پردازش کارآمدتر.
+- تولید بردارهای عددی بازنمایی متن (Vector Embeddings) و ذخیره‌سازی آن‌ها برای انجام جست‌وجوی معنایی.
+- بازیابی بخش‌های مرتبط از اسناد بر اساس پرسش‌های کاربران.
+- تولید پاسخ‌های آگاه از محتوای اسناد با استفاده از مدل‌های زبانی بزرگ (LLMs).
+- ارائه ارجاع به صفحات و بخش‌های مرتبط اسناد برای پشتیبانی از پاسخ‌های تولیدشده.
+- پشتیبانی از پردازش غیرهم‌زمان اسناد.
+- حفظ حریم خصوصی، امنیت اطلاعات و جداسازی داده‌های کاربران.
 
-#### 1.3 Scope of the Architecture Design
+#### ۱.۳ محدوده طراحی معماری
 
-This report focuses on the software architecture and design decisions of the AI Document Intelligence system.
+این گزارش بر طراحی معماری نرم‌افزار و تصمیم‌های مرتبط با طراحی سامانه هوشمند پردازش اسناد تمرکز دارد.
 
-It describes the main system components, document processing pipeline, RAG architecture, model management strategy, asynchronous processing, and privacy controls.
+در این گزارش، اجزای اصلی سامانه، خط لوله پردازش اسناد، معماری RAG، راهبرد مدیریت مدل‌ها، پردازش غیرهم‌زمان و سازوکارهای حفاظت از حریم خصوصی تشریح می‌شوند.
 
-The proposed architecture is designed to support an initial scale of approximately 10,000 users and provide a migration path toward supporting up to 1 million users.
+معماری پیشنهادی به‌گونه‌ای طراحی شده است که در مرحله اولیه از حدود ۱۰ هزار کاربر پشتیبانی کند و مسیر توسعه و مهاجرت آن برای پاسخ‌گویی به نیازهای مقیاس یک میلیون کاربر نیز پیش‌بینی شده باشد.
 
-The report focuses on architectural design rather than implementing the complete software system.
-### 2. Overall System Architecture
+تمرکز این گزارش بر طراحی معماری و بررسی تصمیم‌های فنی است و پیاده‌سازی کامل نرم‌افزار را در بر نمی‌گیرد.
+### ۲. معماری کلی سامانه
 
-#### 2.1 Architecture Overview
+#### ۲.۱ نمای کلی معماری
 
-The AI Document Intelligence system follows a modular architecture that separates document management, processing, retrieval, model communication, and user authentication.
+سامانه هوشمند پردازش اسناد (AI Document Intelligence) از یک معماری ماژولار پیروی می‌کند که در آن وظایف مربوط به مدیریت اسناد، پردازش اطلاعات، بازیابی محتوا، ارتباط با مدل‌های زبانی و احراز هویت کاربران از یکدیگر تفکیک شده‌اند.
 
-The architecture is designed to support scalability, maintainability, and efficient resource utilization.
+این معماری با هدف پشتیبانی از مقیاس‌پذیری، قابلیت نگهداری و استفاده بهینه از منابع طراحی شده است.
 
-At the initial scale of approximately 10,000 users (K10), the system uses a Modular Monolith architecture based on FastAPI. As the number of users and processing requirements increase, the architecture can gradually evolve into a Service-Oriented Architecture (SOA) to support approximately 1 million users (M1).
+در مقیاس اولیه و با حدود ۱۰ هزار کاربر (K10)، سامانه از معماری یکپارچه ماژولار (Modular Monolith) مبتنی بر FastAPI استفاده می‌کند. با افزایش تعداد کاربران و نیازهای پردازشی، معماری می‌تواند به‌تدریج به معماری سرویس‌گرا (Service-Oriented Architecture یا SOA) تکامل یابد تا از حدود یک میلیون کاربر (M1) پشتیبانی کند.
 
-#### 2.2 Main System Components
+#### ۲.۲ اجزای اصلی سامانه
 
-The main components of the system are:
+اجزای اصلی سامانه عبارت‌اند از:
 
-- **React Frontend:** Provides the user interface for document uploads, question submission, and displaying generated answers.
-- **FastAPI Backend:** Handles application requests and coordinates the main business logic.
-- **Authentication and RBAC:** Manages user authentication and role-based access control.
-- **Document Management:** Handles document uploads, file validation, and document metadata.
-- **RAG Orchestration:** Coordinates document retrieval and answer generation.
-- **Document Processing Workers:** Perform resource-intensive tasks such as OCR, text extraction, chunking, and embedding generation.
-- **LLM Request Service:** Manages communication with language models through OpenRouter.
-- **Model Registry:** Maintains information about available language models and their configurations.
+- **React Frontend:** رابط کاربری سامانه را برای بارگذاری اسناد، ارسال پرسش‌ها و نمایش پاسخ‌های تولیدشده فراهم می‌کند.
+- **FastAPI Backend:** درخواست‌های برنامه را مدیریت کرده و هماهنگی منطق اصلی کسب‌وکار را بر عهده دارد.
+- **Authentication and RBAC:** احراز هویت کاربران و کنترل دسترسی مبتنی بر نقش را مدیریت می‌کند.
+- **Document Management:** مسئول مدیریت بارگذاری اسناد، اعتبارسنجی فایل‌ها و اطلاعات فراداده‌ای اسناد است.
+- **RAG Orchestration:** فرایند بازیابی اطلاعات از اسناد و تولید پاسخ را هماهنگ می‌کند.
+- **Document Processing Workers:** وظایف پردازشی سنگین مانند OCR، استخراج متن، تقسیم‌بندی متن و تولید بردارهای بازنمایی را انجام می‌دهند.
+- **LLM Request Service:** ارتباط با مدل‌های زبانی از طریق OpenRouter را مدیریت می‌کند.
+- **Model Registry:** اطلاعات مربوط به مدل‌های زبانی در دسترس و پیکربندی‌های آن‌ها را نگهداری می‌کند.
 
-#### 2.3 Data Storage Components
+#### ۲.۳ اجزای ذخیره‌سازی داده
 
-The system uses different storage technologies according to the type of information being managed:
+سامانه با توجه به نوع اطلاعات مورد مدیریت، از فناوری‌های ذخیره‌سازی متفاوتی استفاده می‌کند:
 
-- **PostgreSQL:** Stores user information, document metadata, and processing status.
-- **Object Storage (S3/MinIO):** Stores original uploaded documents.
-- **Qdrant:** Stores vector embeddings and associated chunk metadata for semantic search.
-- **Redis:** Provides caching and temporary data storage.
+- **PostgreSQL:** اطلاعات کاربران، فراداده‌های اسناد و وضعیت پردازش آن‌ها را ذخیره می‌کند.
+- **Object Storage (S3/MinIO):** برای ذخیره‌سازی فایل‌های اصلی بارگذاری‌شده توسط کاربران استفاده می‌شود.
+- **Qdrant:** بردارهای بازنمایی متن و فراداده‌های مرتبط با بخش‌های اسناد را برای جست‌وجوی معنایی ذخیره می‌کند.
+- **Redis:** برای ذخیره‌سازی موقت داده‌ها و مدیریت حافظه نهان (Cache) به کار می‌رود.
 
-Each storage component has a specific responsibility, helping the system manage different types of data efficiently.
+هر یک از اجزای ذخیره‌سازی مسئولیت مشخصی بر عهده دارد و این تفکیک به مدیریت کارآمد انواع مختلف داده در سامانه کمک می‌کند.
+#### ۲.۴ راهبرد مقیاس‌پذیری
 
-#### 2.4 Scalability Strategy
+معماری سامانه به‌گونه‌ای طراحی شده است که با افزایش تعداد کاربران، از حدود ۱۰٬۰۰۰ کاربر در مقیاس K10 به ۱٬۰۰۰٬۰۰۰ کاربر در مقیاس M1، به‌تدریج توسعه یابد. این فرایند از طریق افزایش ظرفیت اجزای موجود و در صورت نیاز، جداسازی تدریجی ماژول‌ها به سرویس‌های مستقل انجام می‌شود.
 
-The architecture supports gradual growth from approximately 10,000 users (K10) to 1 million users (M1).
+**معماری K10:**
 
-**K10 Architecture:**
+در مقیاس K10، سامانه از معماری یکپارچه ماژولار (Modular Monolith) مبتنی بر FastAPI استفاده می‌کند. در این معماری، اجزای اصلی سامانه در قالب ماژول‌های مجزا در یک Backend قرار دارند و از طریق یک متعادل‌کننده بار (Load Balancer) به درخواست‌های ورودی پاسخ می‌دهند.
 
-At the initial scale, the system follows a Modular Monolith architecture based on FastAPI. A Load Balancer distributes incoming requests to the backend. The main responsibilities, including Authentication, Document Management, Processing, RAG, and LLM Request Management, are organized into separate internal modules.
+ماژول‌های داخلی شامل موارد زیر هستند:
 
-Document processing is handled by independent workers through RabbitMQ. PostgreSQL, Redis, Qdrant, and Object Storage provide the required data storage and caching capabilities.
+- احراز هویت و مدیریت دسترسی (Authentication)
+- مدیریت اسناد (Document Management)
+- پردازش اسناد (Document Processing)
+- بازیابی و تولید مبتنی بر بازیابی (RAG)
+- مدیریت درخواست‌های مدل زبانی بزرگ (LLM Request Management)
 
-**M1 Architecture:**
+وظایف پردازشی سنگین و غیرهم‌زمان از طریق صف پیام RabbitMQ به Workerهای مستقل واگذار می‌شوند. همچنین، PostgreSQL، Redis، Qdrant و Object Storage برای ذخیره‌سازی و مدیریت داده‌ها مورد استفاده قرار می‌گیرند.
 
-At the larger scale, the system gradually evolves into a Service-Oriented Architecture. An API Gateway handles request routing and rate limiting. Main modules can be extracted into independent services, including Authentication, Document Management, Processing Orchestration, Retrieval and RAG, and LLM Request Management.
+**معماری M1:**
 
-Scalability is improved through multiple infrastructure strategies:
+با افزایش تعداد کاربران تا مقیاس M1، معماری به‌تدریج به معماری سرویس‌گرا (Service-Oriented Architecture یا SOA) تکامل می‌یابد. در این مرحله، درگاه API (API Gateway) مسئول مسیریابی درخواست‌ها و اعمال محدودیت نرخ درخواست (Rate Limiting) خواهد بود.
 
-- Worker pools can scale horizontally based on processing workload and queue depth.
-- PostgreSQL can use read replicas and partitioning.
-- Redis can be deployed as a Redis Cluster.
-- Qdrant can use sharding and replication.
-- RabbitMQ can be deployed in a clustered configuration with quorum queues.
-- Independent services can scale according to their resource requirements.
+ماژول‌های اصلی به سرویس‌های مستقل تبدیل می‌شوند که عبارت‌اند از:
 
-This gradual migration reduces operational complexity at the initial scale while providing a path toward higher availability, performance, and scalability at M1.
-The transition from K10 to M1 is incremental rather than a complete architectural replacement. Services are extracted from the Modular Monolith based on scalability requirements, operational complexity, and independent deployment needs. This approach avoids introducing unnecessary distributed-system complexity before it is justified by the workload.
+- سرویس احراز هویت و مدیریت کاربران (Authentication and User Service)
+- سرویس مدیریت اسناد (Document Management Service)
+- سرویس هماهنگ‌سازی پردازش (Processing Orchestration Service)
+- سرویس بازیابی و RAG (Retrieval and RAG Service)
+- سرویس مدیریت درخواست‌های مدل زبانی بزرگ (LLM Request Management Service)
 
-#### 2.5 Component Interaction
+برای پشتیبانی از افزایش بار سامانه، راهبردهای زیر به کار گرفته می‌شوند:
 
-Users interact with the system through the React Frontend. Requests are sent to the FastAPI Backend, where authentication and access permissions are checked.
+- **مقیاس‌پذیری افقی Workerها:** افزایش تعداد Workerها برای پردازش هم‌زمان وظایف بیشتر.
+- **مقیاس‌پذیری پایگاه داده:** استفاده از نسخه‌های فقط‌خواندنی (Read Replicas) و پارتیشن‌بندی (Partitioning) در PostgreSQL.
+- **توسعه لایه Cache:** استفاده از Redis Cluster برای افزایش ظرفیت و دسترس‌پذیری حافظه نهان.
+- **مقیاس‌پذیری پایگاه داده برداری:** استفاده از Sharding و Replication در Qdrant.
+- **توسعه زیرساخت صف پیام:** استفاده از خوشه RabbitMQ و صف‌های Quorum برای افزایش قابلیت اطمینان و ظرفیت پردازش.
+- **مقیاس‌پذیری مستقل سرویس‌ها:** افزایش منابع هر سرویس متناسب با میزان مصرف و نیاز پردازشی آن.
 
-Document-related requests are handled by Document Management, while questions about uploaded documents are coordinated by RAG Orchestration.
+فرایند مهاجرت از K10 به M1 به‌صورت تدریجی انجام می‌شود تا از تحمیل پیچیدگی‌های غیرضروری سیستم‌های توزیع‌شده در مراحل اولیه جلوگیری شود.
 
-The backend communicates with the appropriate storage components and external language model provider to process requests and return results to users.
-#### 2.6 Architectural Quality Attributes
+در این رویکرد، سرویس‌ها بر اساس نیازهای مقیاس‌پذیری، پیچیدگی عملیاتی و ضرورت استقرار مستقل، به‌تدریج از معماری یکپارچه جدا می‌شوند.
+#### ۲.۵ تعامل میان اجزای معماری
 
-The architecture is designed to satisfy several key quality attributes:
+کاربران از طریق رابط کاربری (React Frontend) با سامانه تعامل می‌کنند. درخواست‌های ارسالی از طریق این رابط به Backend مبتنی بر FastAPI منتقل می‌شوند.
 
-- **Scalability:** The system supports horizontal scaling of backend services and document processing workers as the workload increases from K10 to M1.
-- **Availability:** Critical application components use appropriate redundancy, health monitoring, retry mechanisms, and fallback strategies to reduce service interruptions.
-- **Performance:** Interactive question-answering requests are designed to provide low response latency, while resource-intensive document processing is performed asynchronously.
-- **Security and Privacy:** Authentication, role-based access control, tenant isolation, and provider privacy policies protect user documents and generated responses.
-- **Maintainability:** Modular boundaries, centralized model configuration, and documented architectural decisions make the system easier to maintain and evolve.
-- **Cost Efficiency:** Model routing, caching, token quotas, and budget monitoring help control LLM usage costs.
-#### 2.7 Non-Functional Requirements (NFRs)
+در مرحله نخست، درخواست‌ها توسط سازوکار احراز هویت و کنترل دسترسی بررسی می‌شوند تا اطمینان حاصل شود که کاربر مجوز انجام عملیات موردنظر را دارد.
 
-The following non-functional requirements define the target performance, availability, scalability, and privacy characteristics of the system.
+بسته به نوع درخواست، Backend با اجزای مختلف سامانه ارتباط برقرار می‌کند:
 
-| Quality Attribute | Requirement | Target |
-|---|---|---|
-| Time to First Token (TTFT) | P95 latency | ≤ 3 seconds |
-| Time to First Token (TTFT) | P99 latency | ≤ 6 seconds |
-| End-to-End Response Latency | P95 latency | ≤ 15 seconds |
-| End-to-End Response Latency | P99 latency | ≤ 30 seconds |
-| Retrieval Performance | P95 latency | &lt; 500 ms |
-| Availability | K10 deployment | 99.9% SLA |
-| Availability | M1 deployment | 99.95% SLA |
-| Exact/Semantic Cache Hit Rate | K10 target | ≥ 30% |
-| Exact/Semantic Cache Hit Rate | M1 target | ≥ 40% |
+- درخواست‌های مربوط به بارگذاری، مشاهده و مدیریت اسناد به ماژول مدیریت اسناد (Document Management) هدایت می‌شوند.
+- درخواست‌های مربوط به پرسش و پاسخ درباره محتوای اسناد به ماژول هماهنگ‌سازی RAG (RAG Orchestration) ارسال می‌شوند.
 
-**Security and Privacy Requirements:**
+Backend همچنین برای ذخیره‌سازی و بازیابی اطلاعات با اجزای ذخیره‌سازی داده ارتباط برقرار می‌کند و برای پردازش درخواست‌های مبتنی بر مدل زبانی بزرگ (LLM)، از طریق OpenRouter با ارائه‌دهندگان خارجی مدل ارتباط می‌گیرد.
 
-- All communication between system components and external providers must use encrypted connections.
-- Stored documents and sensitive metadata must be protected through appropriate encryption and access-control mechanisms.
-- Tenant isolation must be enforced across document storage, metadata, vector retrieval, and caching.
-- Provider selection must respect configured Zero Data Retention (ZDR) and geographic restrictions.
-- User documents and generated responses must only be accessible to authorized users.
+این تفکیک وظایف باعث می‌شود هر جزء مسئولیت مشخصی داشته باشد و تعامل میان اجزای سامانه به‌صورت ساختاریافته و قابل مدیریت انجام شود.
+#### ۲.۶ ویژگی‌های کیفی معماری
 
-**Scalability and Resource Management:**
+معماری سامانه بر اساس مجموعه‌ای از ویژگی‌های کیفی طراحی شده است تا عملکرد مناسب، قابلیت توسعه و پایداری آن در مقیاس‌های مختلف تضمین شود.
 
-- Backend services and document-processing workers must support horizontal scaling.
-- Queue capacity and worker concurrency must be monitored to prevent uncontrolled resource consumption.
-- LLM usage must be controlled through token quotas, model routing, caching, and budget monitoring.
+ویژگی‌های اصلی عبارت‌اند از:
 
-These targets are architectural objectives and should be validated through performance testing and operational monitoring before being treated as achieved production guarantees.
-#### 2.8 LLM Budget and Cost Constraints
+- **مقیاس‌پذیری (Scalability):** معماری امکان افزایش ظرفیت Backend، Workerها و اجزای ذخیره‌سازی را متناسب با رشد تعداد کاربران و حجم درخواست‌ها فراهم می‌کند.
 
-The system uses a centralized cost-management strategy to control language model usage and prevent unexpected expenses.
+- **دسترس‌پذیری (Availability):** استفاده از سازوکارهای افزونگی (Redundancy)، پایش سلامت اجزا (Health Monitoring)، تلاش مجدد (Retry) و انتقال به مدل یا ارائه‌دهنده جایگزین (Fallback)، به حفظ دسترس‌پذیری سامانه کمک می‌کند.
 
-The monthly LLM budget is managed through configurable limits at three levels:
+- **کارایی (Performance):** درخواست‌های تعاملی و حساس به زمان از وظایف پردازشی سنگین و غیرهم‌زمان تفکیک می‌شوند تا تأخیر پاسخ‌گویی کاهش یابد و منابع سامانه به شکل مؤثرتری مصرف شوند.
 
-- **Per-user limits:** Daily and monthly token quotas restrict excessive individual usage.
-- **Tenant-level limits:** Each tenant can have configurable usage limits based on its subscription or allocation.
-- **Global system budget:** A configurable monthly spending threshold is monitored to control total LLM expenses.
+- **امنیت و حریم خصوصی (Security and Privacy):** احراز هویت، کنترل دسترسی مبتنی بر نقش (RBAC)، جداسازی داده‌های مستأجران (Tenant Isolation) و رعایت سیاست‌های حریم خصوصی ارائه‌دهندگان مدل، از اطلاعات کاربران و اسناد محافظت می‌کنند.
 
-The initial capacity model provides the following illustrative monthly LLM cost estimates:
+- **قابلیت نگهداری (Maintainability):** تفکیک ماژول‌ها، تعیین مرزهای مشخص میان اجزای سامانه، مدیریت متمرکز تنظیمات مدل‌ها و ثبت تصمیم‌های معماری (ADRs)، توسعه و نگهداری سامانه را ساده‌تر می‌کند.
+- **بهینه‌سازی هزینه (Cost Optimization):** مسیریابی هوشمند درخواست‌ها میان مدل‌ها، استفاده از حافظه نهان (Caching)، تعیین سهمیه مصرف (Quota) و پایش بودجه، به کنترل هزینه‌های عملیاتی کمک می‌کنند.
 
-| Deployment Scale | Estimated Monthly LLM Cost |
+#### ۲.۷ الزامات غیرعملکردی (NFRs)
+
+الزامات غیرعملکردی، اهداف کیفی و عملکردی سامانه را در زمینه تأخیر پاسخ‌گویی، دسترس‌پذیری، امنیت، حریم خصوصی و مقیاس‌پذیری مشخص می‌کنند.
+
+**اهداف عملکردی:**
+
+| شاخص | هدف |
+|---|---|
+| زمان دریافت اولین توکن (TTFT) – صدک ۹۵ (P95) | حداکثر ۳ ثانیه |
+| زمان دریافت اولین توکن (TTFT) – صدک ۹۹ (P99) | حداکثر ۶ ثانیه |
+| تأخیر سرتاسری درخواست – صدک ۹۵ (P95) | حداکثر ۱۵ ثانیه |
+| تأخیر سرتاسری درخواست – صدک ۹۹ (P99) | حداکثر ۳۰ ثانیه |
+| تأخیر بازیابی اطلاعات – صدک ۹۵ (P95) | کمتر از ۵۰۰ میلی‌ثانیه |
+| دسترس‌پذیری در مقیاس K10 | توافق‌نامه سطح خدمت (SLA) برابر با ۹۹٫۹٪ |
+| دسترس‌پذیری در مقیاس M1 | توافق‌نامه سطح خدمت (SLA) برابر با ۹۹٫۹۵٪ |
+| نرخ برخورد با حافظه نهان دقیق و معنایی (Exact/Semantic Cache Hit Rate) در K10 | حداقل ۳۰٪ |
+| نرخ برخورد با حافظه نهان دقیق و معنایی (Exact/Semantic Cache Hit Rate) در M1 | حداقل ۴۰٪ |
+
+**الزامات امنیت و حریم خصوصی:**
+
+- تمام ارتباطات سامانه باید از طریق کانال‌های ارتباطی رمزگذاری‌شده انجام شوند.
+- اسناد ذخیره‌شده و فراداده‌های آن‌ها باید با استفاده از رمزگذاری و کنترل دسترسی مناسب محافظت شوند.
+- جداسازی داده‌های مستأجران (Tenant Isolation) باید در ذخیره‌سازی اسناد، فراداده‌ها، بازیابی برداری و حافظه نهان رعایت شود.
+- انتخاب ارائه‌دهنده مدل باید با سیاست‌های نگهداری صفر داده (Zero Data Retention – ZDR) و محدودیت‌های جغرافیایی پردازش داده سازگار باشد.
+- دسترسی به اسناد و پاسخ‌های تولیدشده باید صرفاً برای کاربران مجاز امکان‌پذیر باشد.
+
+**الزامات مقیاس‌پذیری و مدیریت منابع:**
+
+- بک‌اند (Backend) و کارگرهای پردازشی (Workers) باید از قابلیت مقیاس‌پذیری افقی برخوردار باشند.
+- نرخ پردازش صف‌ها و تعداد کارگرهای پردازشی هم‌زمان باید پایش شود.
+- سهمیه مصرف توکن‌های مدل زبانی بزرگ (LLM)، مسیریابی درخواست‌ها، سازوکارهای Cache و محدودیت‌های بودجه باید برای مدیریت منابع و هزینه‌ها به کار گرفته شوند.
+
+مقادیر فوق به‌عنوان اهداف معماری در نظر گرفته شده‌اند و پیش از آنکه بتوان آن‌ها را به‌عنوان تضمین عملکرد در محیط عملیاتی پذیرفت، باید از طریق آزمون‌های عملکردی و پایش مستمر سامانه ارزیابی و اعتبارسنجی شوند.
+#### ۲.۸ محدودیت‌های بودجه و هزینه مدل‌های زبانی بزرگ
+
+سامانه از یک راهبرد متمرکز برای مدیریت هزینه‌های مدل‌های زبانی بزرگ (LLM) استفاده می‌کند تا مصرف منابع مالی در مقیاس‌های مختلف قابل کنترل و پیش‌بینی باشد.
+
+برای مدیریت هزینه‌ها، محدودیت‌های قابل تنظیم در سه سطح در نظر گرفته می‌شوند:
+
+- **سطح کاربر (Per-User):** تعیین سهمیه مصرف توکن به‌صورت روزانه و ماهانه برای هر کاربر.
+- **سطح مستأجر (Tenant-Level):** تعیین محدودیت‌های مصرف متناسب با نوع اشتراک یا میزان منابع اختصاص‌یافته به هر مستأجر.
+- **سطح کل سامانه (Global):** تعیین آستانه مشخص برای مجموع هزینه‌های ماهانه مدل‌های زبانی بزرگ.
+
+**برآورد هزینه ماهانه LLM:**
+
+| مقیاس سامانه | هزینه تخمینی ماهانه |
 |---|---:|
-| K10 (10,000 users) | $640.50 |
-| K100 (100,000 users) | $5,947.50 |
-| M1 (1,000,000 users) | $54,900 |
+| K10 | ۶۴۰٫۵۰ دلار |
+| K100 | ۵٬۹۴۷٫۵۰ دلار |
+| M1 | ۵۴٬۹۰۰ دلار |
 
-These estimates are based on the assumed workload, token consumption, cache hit rates, and illustrative model pricing. They are forecasts rather than approved budget limits or guaranteed provider prices.
+این برآوردها بر اساس حجم کاری فرض‌شده، میزان مصرف توکن، نرخ برخورد با حافظه نهان (Cache Hit Rate) و قیمت‌های نمونه برای مدل‌های زبانی بزرگ محاسبه شده‌اند. بنابراین، این ارقام صرفاً پیش‌بینی هزینه هستند و نباید به‌عنوان بودجه مصوب یا قیمت تضمین‌شده ارائه‌دهندگان در نظر گرفته شوند.
 
-The system monitors token consumption and estimated spending through the LLM Request Management component. Configurable warning thresholds and enforcement policies help prevent budget overruns.
+سامانه باید میزان مصرف توکن و هزینه‌های ایجادشده را به‌صورت مستمر پایش کند. همچنین، آستانه‌های هشدار و سازوکارهای اعمال محدودیت برای جلوگیری از عبور هزینه‌ها از حدود تعیین‌شده در نظر گرفته می‌شوند.
 
-Cost optimization is supported through model routing, exact and semantic response caching, token quotas, and provider selection based on price, capability, and availability.
-#### 2.9 Capacity Planning and Load Management
+برای بهینه‌سازی هزینه‌ها، راهکارهای زیر به کار گرفته می‌شوند:
 
-The system uses capacity planning to estimate infrastructure requirements at different growth stages.
+- مسیریابی درخواست‌ها به مدل‌های مناسب بر اساس هزینه، قابلیت و دسترس‌پذیری.
+- استفاده از حافظه نهان پاسخ دقیق و معنایی (Exact/Semantic Response Cache).
+- اعمال سهمیه مصرف توکن برای کاربران و مستأجران.
+- انتخاب ارائه‌دهندگان بر اساس قیمت، قابلیت‌های فنی و وضعیت دسترس‌پذیری آن‌ها.
 
-The initial deployment targets approximately 10,000 registered users. As adoption increases, the architecture evolves to support 100,000 and eventually 1,000,000 registered users.
+این راهبردها امکان کنترل مصرف منابع مالی و حفظ تعادل میان هزینه، کیفیت پاسخ‌ها و عملکرد سامانه را فراهم می‌کنند.
+#### ۲.۹ برنامه‌ریزی ظرفیت و مدیریت بار
 
-Capacity planning considers the following workload characteristics:
+برنامه‌ریزی ظرفیت سامانه با در نظر گرفتن رشد تدریجی تعداد کاربران از ۱۰٬۰۰۰ کاربر ثبت‌نام‌شده در مقیاس K10، به ۱۰۰٬۰۰۰ کاربر در مقیاس K100 و در نهایت به ۱٬۰۰۰٬۰۰۰ کاربر در مقیاس M1 انجام می‌شود.
 
-- Daily Active Users (DAU).
-- Average requests per active user.
-- Peak concurrent requests.
-- Input and output token consumption.
-- Database operations per second.
-- Document-processing queue throughput.
-- Cache hit rate.
-- Background worker concurrency.
+برای تخمین ظرفیت موردنیاز، عوامل زیر در نظر گرفته می‌شوند:
 
-The capacity estimates are illustrative planning assumptions and should be validated through load testing and production monitoring.
+- تعداد کاربران فعال روزانه (DAU).
+- میانگین تعداد درخواست‌های ارسالی توسط هر کاربر فعال.
+- حداکثر تعداد درخواست‌های هم‌زمان در ساعات اوج مصرف.
+- میزان مصرف توکن‌های ورودی و خروجی مدل‌های زبانی بزرگ.
+- تعداد عملیات پایگاه داده در هر ثانیه.
+- نرخ پردازش پیام‌ها و وظایف در صف.
+- نرخ برخورد با حافظه نهان (Cache Hit Rate).
+- تعداد کارگرهای پردازشی (Workers) فعال و میزان پردازش هم‌زمان وظایف پس‌زمینه.
 
-**Load Management Strategy:**
+مقادیر مورد استفاده در برآورد ظرفیت، فرضیات اولیه معماری هستند و باید از طریق آزمون بار (Load Testing) و پایش محیط عملیاتی اعتبارسنجی شوند.
 
-- Interactive requests receive priority over non-urgent background processing.
-- API rate limiting controls incoming request rates.
-- RabbitMQ queues absorb temporary workload spikes.
-- Worker pools scale horizontally according to queue depth and processing demand.
-- Database, cache, and vector database resources are monitored independently.
-- Admission control and backpressure prevent the system from accepting more work than available resources can safely process.
+**راهبردهای مدیریت بار:**
 
-These mechanisms help maintain predictable response times and system stability as workload increases.
-#### 2.10 Monitoring and Observability
+برای حفظ پایداری و عملکرد سامانه هنگام افزایش حجم درخواست‌ها، راهکارهای زیر در نظر گرفته می‌شوند:
 
-The system requires centralized monitoring and observability to detect failures, identify performance bottlenecks, and maintain service reliability.
+- **اولویت‌بندی درخواست‌ها:** درخواست‌های تعاملی و حساس به زمان نسبت به وظایف پس‌زمینه و غیرضروری اولویت بالاتری دارند.
+- **محدودسازی نرخ درخواست:** اعمال محدودیت نرخ درخواست (Rate Limiting) در لایه API برای جلوگیری از ارسال بیش‌ازحد درخواست‌ها.
+- **استفاده از صف پیام:** صف‌های RabbitMQ برای جذب افزایش ناگهانی درخواست‌ها و جلوگیری از وارد شدن فشار مستقیم به کارگرهای پردازشی استفاده می‌شوند.
+- **مقیاس‌پذیری کارگرهای پردازشی:** تعداد کارگرهای پردازشی متناسب با تعداد وظایف در انتظار پردازش در صف (Queue Depth) افزایش یا کاهش می‌یابد.
+- **پایش مستقل اجزای ذخیره‌سازی:** عملکرد پایگاه داده، حافظه نهان و پایگاه داده برداری به‌صورت جداگانه پایش می‌شود.
+- **کنترل پذیرش درخواست‌ها و مدیریت فشار:** سازوکارهای کنترل پذیرش (Admission Control) و مدیریت فشار ورودی (Backpressure) برای جلوگیری از اضافه‌بار و حفظ پایداری سامانه به کار گرفته می‌شوند.
 
-The monitoring strategy covers the following areas:
+این راهبردها به سامانه کمک می‌کنند تا با افزایش تدریجی حجم درخواست‌ها، منابع را به شکل مؤثر مدیریت کرده و کیفیت خدمات را در مقیاس‌های مختلف حفظ کند.
+#### ۲.۱۰ پایش و مشاهده‌پذیری
 
-- **Application Performance:** Monitor API response times, TTFT, P95/P99 latency, and request error rates.
-- **LLM Usage and Cost:** Track token consumption, model selection, provider costs, quota usage, and monthly budget utilization.
-- **Background Processing:** Monitor RabbitMQ queue depth, job processing time, worker utilization, retry counts, and failed jobs.
-- **Infrastructure Health:** Monitor CPU, memory, database performance, Redis availability, and Qdrant resource utilization.
-- **Availability and Failover:** Track provider errors, HTTP 429 and 402 responses, circuit breaker states, and fallback frequency.
+سامانه از یک سازوکار متمرکز برای پایش و مشاهده‌پذیری (Monitoring and Observability) استفاده می‌کند تا خطاها، گلوگاه‌های عملکردی و مشکلات مربوط به قابلیت اطمینان در اجزای مختلف شناسایی و بررسی شوند.
 
-Centralized logs, metrics, and distributed tracing help correlate requests across backend components and external LLM providers.
+حوزه‌های اصلی پایش عبارت‌اند از:
 
-Alerts should be configured for critical conditions, including sustained latency increases, provider failures, queue backlogs, abnormal token consumption, and approaching budget limits.
+- **عملکرد برنامه (Application Performance):** زمان پاسخ‌گویی API، زمان دریافت اولین توکن (TTFT)، تأخیرهای صدک ۹۵ و ۹۹ (P95/P99) و نرخ خطاها پایش می‌شوند.
 
-Monitoring data should support capacity planning, troubleshooting, and continuous improvement as the system evolves from K10 to M1.
-### 3. Document Upload and Processing Pipeline
+- **مصرف و هزینه LLM (LLM Usage and Cost):** میزان مصرف توکن‌ها، مدل‌های انتخاب‌شده، هزینه ارائه‌دهندگان، مصرف سهمیه‌ها و میزان استفاده از بودجه ماهانه بررسی می‌شوند.
 
-#### 3.1 Document Upload
+- **پردازش پس‌زمینه (Background Processing):** عمق صف RabbitMQ، زمان پردازش وظایف، میزان استفاده از کارگرهای پردازشی (Workers)، تعداد تلاش‌های مجدد (Retries)
+و وظایف ناموفق پایش می‌شوند.
 
-Users upload PDF or Word documents through the React Frontend.
 
-The FastAPI Backend receives the uploaded files and performs initial validation, including file type, file size, and access permissions.
+- **زیرساخت (Infrastructure):** میزان مصرف CPU و حافظه، عملکرد پایگاه داده، دسترس‌پذیری Redis و میزان استفاده از منابع Qdrant بررسی می‌شوند.
 
-After validation, the original document is stored in Object Storage (S3/MinIO), while its metadata and processing status are recorded in PostgreSQL.
+- 
+- **دسترس‌پذیری و انتقال به سرویس جایگزین (Availability and Failover):** خطاهای ارائه‌دهندگان، پاسخ‌های HTTP 429 و HTTP 402، وضعیت مدارشکن (Circuit Breaker) و دفعات استفاده از مسیر جایگزین (Fallback) پایش می‌شوند.
 
-#### 3.2 Asynchronous Processing
+گزارش‌ها (Logs)، معیارهای عملکردی (Metrics) و ردگیری توزیع‌شده (Distributed Tracing) به‌صورت متمرکز جمع‌آوری می‌شوند تا امکان ارتباط دادن درخواست‌ها و بررسی مسیر اجرای آن‌ها در بک‌اند (Backend) و ارائه‌دهندگان خارجی فراهم شود.
 
-Document processing can require significant computational resources, especially when OCR and embedding generation are involved.
+همچنین، برای شرایط زیر هشدارهای خودکار در نظر گرفته می‌شوند:
 
-To avoid keeping users waiting, the system uses an asynchronous processing pipeline based on RabbitMQ.
+- افزایش پایدار تأخیر پاسخ‌گویی.
+- بروز خطا یا اختلال در ارائه‌دهندگان مدل.
+- افزایش غیرعادی حجم وظایف در صف‌های پردازشی.
+- افزایش غیرعادی مصرف توکن.
+- نزدیک شدن هزینه‌ها به محدودیت بودجه تعیین‌شده.
 
-After storing the document, the backend publishes a processing job to RabbitMQ and immediately returns an acknowledgment to the frontend.
+این سازوکارهای پایش و مشاهده‌پذیری به برنامه‌ریزی ظرفیت، عیب‌یابی و بهبود مستمر سامانه کمک می‌کنند و امکان مدیریت مؤثر رشد معماری از مقیاس K10 به M1 را فراهم می‌سازند.
+### ۳. خط لوله بارگذاری و پردازش اسناد (Document Upload and Processing Pipeline)
 
-Document Processing Workers consume these jobs and process documents independently of the main API request.
-Each processing job contains the document identifier and the information required by workers to retrieve the original file and update its processing status. The actual document content is not transferred through RabbitMQ; workers retrieve the file directly from Object Storage using its storage reference.
+#### ۳.۱ بارگذاری اسناد (Document Upload)
 
-#### 3.3 Text Extraction and OCR
+کاربران اسناد PDF یا Word را از طریق فرانت‌اند React (React Frontend) بارگذاری می‌کنند.
 
-Workers identify the document type and extract its textual content.
+بک‌اند FastAPI (FastAPI Backend) فایل‌های بارگذاری‌شده را دریافت کرده و اعتبارسنجی اولیه را انجام می‌دهد. این اعتبارسنجی شامل بررسی نوع فایل، اندازه فایل و مجوزهای دسترسی است.
 
-For digital PDF and Word files, the system uses appropriate text extraction methods.
+پس از تأیید اعتبار فایل، سند اصلی در فضای ذخیره‌سازی اشیا (Object Storage) مبتنی بر S3/MinIO ذخیره می‌شود؛ درحالی‌که فراداده (Metadata) و وضعیت پردازش آن در پایگاه داده PostgreSQL ثبت می‌شوند.
 
-For scanned PDF pages or image-based documents, Optical Character Recognition (OCR) is applied when necessary to recognize text from images.
+#### ۳.۲ پردازش غیرهم‌زمان (Asynchronous Processing)
 
-The extracted text is then cleaned and prepared for further processing.
+پردازش اسناد می‌تواند به منابع محاسباتی قابل‌توجهی نیاز داشته باشد؛ به‌ویژه زمانی که عملیات تشخیص نوری نویسه‌ها (OCR) و تولید بردارهای تعبیه‌شده (Embedding Generation) انجام می‌شوند.
 
-#### 3.4 Chunking and Embedding Generation
+برای جلوگیری از معطل ماندن کاربران، سامانه از یک خط لوله پردازش غیرهم‌زمان مبتنی بر RabbitMQ استفاده می‌کند.
 
-The extracted text is divided into smaller sections called chunks.
+پس از ذخیره سند، بک‌اند (Backend) یک وظیفه پردازشی (Processing Job) را در RabbitMQ منتشر می‌کند و بلافاصله تأیید دریافت درخواست (Acknowledgment) را به فرانت‌اند (Frontend) بازمی‌گرداند.
 
-Chunking helps the retrieval system identify relevant parts of a document instead of processing the entire document for every question.
+کارگرهای پردازشی (Document Processing Workers) این وظایف را دریافت کرده و مستقل از درخواست اصلی API، اسناد را پردازش می‌کنند.
 
-Each chunk is converted into a numerical vector representation called an embedding.
+هر وظیفه پردازشی شامل شناسه سند و اطلاعات موردنیاز کارگرها برای بازیابی فایل اصلی و به‌روزرسانی وضعیت پردازش آن است. محتوای واقعی سند از طریق RabbitMQ منتقل نمی‌شود؛ بلکه کارگرها فایل را مستقیماً از فضای ذخیره‌سازی اشیا (Object Storage) و با استفاده از مرجع ذخیره‌سازی آن دریافت می‌کنند.
 
-The generated embeddings, together with relevant metadata such as document identifiers, page numbers, and chunk identifiers, are stored in Qdrant.
+#### ۳.۳ استخراج متن و تشخیص نوری نویسه‌ها (Text Extraction and OCR)
 
-#### 3.5 Processing Status and Completion
+کارگرهای پردازشی (Workers) نوع سند را تشخیص داده و محتوای متنی آن را استخراج می‌کنند.
 
-During processing, the system updates the document status in PostgreSQL.
+برای فایل‌های PDF و Word دیجیتال، سامانه از روش‌های مناسب استخراج متن استفاده می‌کند.
 
-The frontend can periodically check the processing status and inform the user when the document becomes available for search and question answering.
+برای صفحات اسکن‌شده PDF یا اسنادی که مبتنی بر تصویر هستند، در صورت نیاز از فناوری تشخیص نوری نویسه‌ها (Optical Character Recognition – OCR) برای شناسایی و استخراج متن از تصاویر استفاده می‌شود.
 
-The original document remains in Object Storage, while its extracted content and vector representations are used by the retrieval system.
-If a processing task fails, the system records the failure status and relevant error information in PostgreSQL. Retry mechanisms can be used for temporary failures, while repeatedly failing jobs can be moved to a dead-letter queue for further investigation. Users are informed when document processing cannot be completed successfully.
-#### 3.6 Interactive and Background Processing Separation
+سپس متن استخراج‌شده پاک‌سازی شده و برای مراحل بعدی پردازش آماده می‌شود.
+#### ۳.۴ تقسیم متن به قطعه‌ها و تولید بردارهای تعبیه‌شده (Chunking and Embedding Generation)
 
-The system separates workloads into two main categories to improve resource utilization and user experience.
+متن استخراج‌شده به بخش‌های کوچک‌تری تقسیم می‌شود که «قطعه» (Chunk) نام دارند.
 
-**Interactive Workloads:**
+این تقسیم‌بندی به سامانه بازیابی کمک می‌کند تا به‌جای پردازش کل سند برای هر پرسش، بخش‌های مرتبط با آن را شناسایی کند.
 
-Interactive workloads include user actions that require a timely response, such as:
+هر قطعه به یک نمایش عددی برداری به نام بردار تعبیه‌شده (Embedding) تبدیل می‌شود.
 
-- Asking questions about uploaded documents.
-- Retrieving relevant document chunks.
-- Generating answers through an LLM.
-- Streaming generated responses to the frontend.
+بردارهای تعبیه‌شده تولیدشده، همراه با فراداده‌های مرتبط مانند شناسه سند، شماره صفحه و شناسه قطعه، در پایگاه داده برداری Qdrant ذخیره می‌شوند.
+#### ۳.۵ وضعیت پردازش و تکمیل آن (Processing Status and Completion)
 
-These requests are handled through the API and RAG services, with priority given to low latency and responsive user interaction.
+در طول فرایند پردازش، سامانه وضعیت سند را در پایگاه داده PostgreSQL به‌روزرسانی می‌کند.
 
-**Background and Batch Workloads:**
+فرانت‌اند (Frontend) می‌تواند وضعیت پردازش را به‌صورت دوره‌ای بررسی کرده و هنگامی که سند برای جست‌وجو و پاسخ‌گویی به پرسش‌ها در دسترس قرار گرفت، کاربر را مطلع سازد.
 
-Background workloads include resource-intensive operations that do not require an immediate response, such as:
+سند اصلی در فضای ذخیره‌سازی اشیا (Object Storage) باقی می‌ماند؛ درحالی‌که محتوای استخراج‌شده و بردارهای تعبیه‌شده آن توسط سامانه بازیابی مورد استفاده قرار می‌گیرند.
 
-- Document text extraction and OCR.
-- Text cleaning and chunking.
-- Embedding generation.
-- Bulk document ingestion and reprocessing.
+در صورت ناموفق بودن یک وظیفه پردازشی، سامانه وضعیت شکست و اطلاعات خطای مرتبط را در پایگاه داده PostgreSQL ثبت می‌کند. برای خطاهای موقتی می‌توان از سازوکارهای تلاش مجدد (Retry Mechanisms) استفاده کرد؛ درحالی‌که وظایفی که به‌طور مکرر با شکست مواجه می‌شوند، می‌توانند برای بررسی بیشتر به صف پیام‌های ناموفق (Dead-Letter Queue – DLQ) منتقل شوند. در صورتی که پردازش سند با موفقیت تکمیل نشود، کاربر از این موضوع مطلع خواهد شد.
+#### ۳.۶ تفکیک پردازش تعاملی و پردازش پس‌زمینه (Interactive and Background Processing Separation)
 
-These tasks are submitted to RabbitMQ and processed by independent worker pools.
+سامانه برای بهبود بهره‌وری استفاده از منابع و ارتقای تجربه کاربری، بارهای کاری را به دو دسته اصلی تقسیم می‌کند.
 
-Separating interactive and background workloads prevents long-running document processing tasks from unnecessarily delaying user-facing requests. Worker concurrency and queue capacity can be managed independently according to system load.
-### 4. Retrieval-Augmented Generation (RAG) Architecture
+**بارهای کاری تعاملی (Interactive Workloads):**
 
-#### 4.1 RAG Overview
+بارهای کاری تعاملی شامل اقداماتی از سوی کاربران هستند که به پاسخ‌گویی سریع نیاز دارند؛ از جمله:
 
-The system uses Retrieval-Augmented Generation (RAG) to generate answers based on the content of uploaded documents.
+- طرح پرسش درباره اسناد بارگذاری‌شده.
+- بازیابی قطعه‌های مرتبط از اسناد.
+- تولید پاسخ از طریق مدل زبانی بزرگ (LLM).
+- ارسال تدریجی پاسخ‌های تولیدشده به فرانت‌اند (Frontend).
 
-Instead of relying only on the language model's internal knowledge, the system retrieves relevant document sections and provides them as context for answer generation.
+این درخواست‌ها از طریق سرویس‌های API و RAG پردازش می‌شوند و در مدیریت آن‌ها، اولویت با تأخیر کم و پاسخ‌گویی سریع به تعاملات کاربران است.
 
-This approach helps produce more relevant and document-grounded responses.
+**بارهای کاری پس‌زمینه و دسته‌ای (Background and Batch Workloads):**
 
-#### 4.2 Query Processing and Retrieval
+بارهای کاری پس‌زمینه شامل عملیات پردازشی سنگینی هستند که نیازی به پاسخ فوری ندارند؛ از جمله:
 
-When a user submits a question, the React Frontend sends it to the FastAPI Backend.
+- استخراج متن اسناد و اجرای تشخیص نوری نویسه‌ها (OCR).
+- پاک‌سازی و تقسیم متن به قطعه‌های کوچک‌تر (Chunking).
+- تولید بردارهای تعبیه‌شده (Embedding Generation).
+- ورود دسته‌ای اسناد و پردازش مجدد آن‌ها (Bulk Document Ingestion and Reprocessing).
 
-The RAG Orchestration module coordinates the following steps:
+این وظایف به RabbitMQ ارسال شده و توسط مجموعه‌های مستقل کارگرهای پردازشی (Worker Pools) اجرا می‌شوند.
 
-1. The user's question is converted into an embedding.
-2. The Retrieval Service searches Qdrant for semantically relevant document chunks.
-3. Access permissions are checked to ensure that retrieved information belongs to documents the user is authorized to access.
-4. The most relevant chunks and their metadata are collected as context.
-5. Retrieval queries must include the appropriate tenant and document access filters to prevent unauthorized information from being retrieved. These filters are applied during vector search in Qdrant, ensuring that users can only retrieve content from documents they are permitted to access.
+تفکیک بارهای کاری تعاملی و پس‌زمینه مانع از آن می‌شود که وظایف طولانی‌مدت پردازش اسناد، بدون ضرورت موجب تأخیر در پاسخ‌گویی به درخواست‌های کاربران شوند. تعداد پردازش‌های هم‌زمان کارگرها و ظرفیت صف‌ها نیز می‌توانند متناسب با بار سیستم، به‌صورت مستقل مدیریت شوند.
 
-If no sufficiently relevant chunks are found, the system should avoid generating unsupported document-based answers and inform the user that the available documents do not contain sufficient information to answer the question.
+### ۴. معماری تولید تقویت‌شده با بازیابی (Retrieval-Augmented Generation – RAG)
 
-#### 4.3 Answer Generation
+#### ۴.۱ مروری بر معماری RAG (RAG Overview)
 
-The retrieved chunks are combined with the user's question and sent to the LLM Request Service.
+سامانه برای تولید پاسخ‌هایی مبتنی بر محتوای اسناد بارگذاری‌شده، از معماری تولید تقویت‌شده با بازیابی (Retrieval-Augmented Generation – RAG) استفاده می‌کند.
 
-The LLM Request Service communicates with the selected language model through OpenRouter.
+در این روش، سامانه به‌جای اتکای صرف به دانش داخلی مدل زبانی، بخش‌های مرتبط اسناد را بازیابی کرده و آن‌ها را به‌عنوان زمینه (Context) در اختیار مدل قرار می‌دهد تا پاسخ را بر اساس آن‌ها تولید کند.
 
-The language model generates an answer using the retrieved document content as context.
+این رویکرد به تولید پاسخ‌هایی مرتبط‌تر و مستند به محتوای اسناد کمک می‌کند.
+#### ۴.۲ پردازش پرسش و بازیابی اطلاعات (Query Processing and Retrieval)
 
-The generated response is then returned to the backend and displayed in the frontend.
-Before initiating a new LLM generation request, the RAG Orchestration module checks the application-level cache for an existing response. Exact caching is used for identical queries, while semantic caching can identify sufficiently similar questions under the same tenant and document-access scope.
+هنگامی که کاربر پرسشی را ارسال می‌کند، فرانت‌اند React (React Frontend) آن را به بک‌اند FastAPI (FastAPI Backend) ارسال می‌کند.
 
-When a valid cache entry is found, the system can return the cached answer and its associated source references without sending another request to the LLM. Cache entries must respect tenant isolation and access permissions to prevent information leakage between users or tenants.
-For interactive question-answering requests, the system supports response streaming. Instead of waiting for the entire answer to be generated, the LLM Request Service forwards generated tokens incrementally through the backend to the React Frontend.
+ماژول هماهنگ‌سازی فرایند RAG (RAG Orchestration) مراحل زیر را مدیریت می‌کند:
 
-This approach allows users to see the beginning of an answer earlier and improves perceived responsiveness. The system also monitors Time to First Token (TTFT) and overall response latency to evaluate streaming performance.
-Before sending the retrieved context to the language model, the RAG Orchestration module selects and organizes the most relevant chunks according to their relevance scores and the model's context window.
+۱. پرسش کاربر به یک بردار تعبیه‌شده (Embedding) تبدیل می‌شود.
 
-The system limits the amount of retrieved content to avoid exceeding the selected model's context capacity. When necessary, less relevant chunks are excluded while preserving the most useful information for answer generation.
+۲. سرویس بازیابی (Retrieval Service) در پایگاه داده برداری Qdrant جست‌وجو می‌کند تا قطعه‌های اسنادی را که از نظر معنایی با پرسش مرتبط هستند، شناسایی کند.
 
-This strategy helps control token consumption, reduce response latency, and improve the relevance of generated answers.
-#### 4.4 Source and Page References
+۳. مجوزهای دسترسی بررسی می‌شوند تا اطمینان حاصل شود اطلاعات بازیابی‌شده متعلق به اسنادی هستند که کاربر مجاز به دسترسی به آن‌هاست.
 
-The system maintains metadata for each document chunk, including its document identifier, page number, and chunk identifier.
+۴. مرتبط‌ترین قطعه‌ها به همراه فراداده‌های آن‌ها به‌عنوان زمینه (Context) گردآوری می‌شوند.
 
-The Citation and Source Mapping component uses this metadata to associate generated answers with their supporting document sections.
+۵. پرس‌وجوهای بازیابی باید شامل فیلترهای مناسب مربوط به مستأجر (Tenant) و سطح دسترسی به اسناد باشند تا از بازیابی اطلاعات غیرمجاز جلوگیری شود. این فیلترها هنگام جست‌وجوی برداری در Qdrant اعمال می‌شوند و تضمین می‌کنند که کاربران فقط به محتوای اسنادی دسترسی پیدا کنند که مجاز به مشاهده آن‌ها هستند.
 
-As a result, users can view relevant source references and page numbers alongside generated answers.
+اگر هیچ قطعه‌ای با میزان ارتباط معنایی کافی پیدا نشود، سامانه باید از تولید پاسخ‌های مبتنی بر اسناد که پشتوانه کافی ندارند خودداری کند و به کاربر اطلاع دهد که اسناد موجود، اطلاعات کافی برای پاسخ‌گویی به پرسش را در اختیار ندارند.
 
-This improves transparency and allows users to verify the information provided by the system.
-### 5. Model Management and Version Compatibility
+#### ۴.۳ تولید پاسخ (Answer Generation)
 
-#### 5.1 Model Registry
+قطعه‌های بازیابی‌شده با پرسش کاربر ترکیب شده و به سرویس مدیریت درخواست‌های مدل زبانی بزرگ (LLM Request Service) ارسال می‌شوند.
 
-The system uses a centralized Model Registry to maintain information about available language models.
+سرویس مدیریت درخواست‌های LLM از طریق OpenRouter با مدل زبانی انتخاب‌شده ارتباط برقرار می‌کند.
 
-The registry stores model identifiers, providers, versions, capabilities, context window limits, costs, and availability information.
+مدل زبانی با استفاده از محتوای اسناد بازیابی‌شده به‌عنوان زمینه (Context)، پاسخ را تولید می‌کند.
 
-This centralized approach makes model management easier and avoids hardcoding model configurations throughout the application.
-The Model Registry also maintains operational metadata for approved models, including evaluation status, activation status, and the date of the latest compatibility review. Model performance and provider reliability are monitored over time to support informed routing decisions and controlled model updates.
-#### 5.2 Model Selection
+سپس پاسخ تولیدشده به بک‌اند بازگردانده شده و در فرانت‌اند نمایش داده می‌شود.
 
-The Model Selection component selects an appropriate model based on predefined policies and system requirements.
+پیش از آغاز یک درخواست جدید برای تولید پاسخ توسط LLM، ماژول هماهنگ‌سازی فرایند RAG، حافظه نهان (Cache) در سطح برنامه کاربردی را برای یافتن پاسخ موجود بررسی می‌کند. در حافظه نهان دقیق (Exact Caching)، پرسش‌های کاملاً یکسان شناسایی می‌شوند؛ درحالی‌که حافظه نهان معنایی (Semantic Caching) می‌تواند پرسش‌های به‌اندازه کافی مشابه را در محدوده همان مستأجر (Tenant) و سطح دسترسی به اسناد شناسایی کند.
 
-Selection criteria may include:
+در صورت یافتن یک ورودی معتبر در حافظه نهان، سامانه می‌تواند پاسخ ذخیره‌شده و ارجاعات منبع مرتبط با آن را بدون ارسال درخواست مجدد به LLM بازگرداند. ورودی‌های حافظه نهان باید الزامات جداسازی مستأجرها و مجوزهای دسترسی را رعایت کنند تا از افشای اطلاعات میان کاربران یا مستأجران مختلف جلوگیری شود.
 
-- Model capabilities and supported tasks.
-- Context window size.
-- Response quality.
-- Usage cost.
-- Provider availability.
+برای درخواست‌های تعاملی پرسش‌وپاسخ، سامانه از قابلیت ارسال جریانی پاسخ (Response Streaming) پشتیبانی می‌کند. به‌جای انتظار تا زمان تولید کامل پاسخ، سرویس مدیریت درخواست‌های LLM توکن‌های تولیدشده را به‌صورت تدریجی و از طریق بک‌اند به فرانت‌اند React ارسال می‌کند.
 
-The LLM Request Service sends requests to the selected model through OpenRouter.
-Model selection follows a configurable routing policy that balances response quality, estimated token cost, latency, and provider availability. Privacy and geographic eligibility requirements are treated as mandatory constraints rather than optional optimization criteria. Among eligible models, the system selects the most appropriate option according to the request complexity and configured routing priorities.
-#### 5.3 Model Versioning and Compatibility
+این رویکرد به کاربران امکان می‌دهد بخش ابتدایی پاسخ را زودتر مشاهده کنند و موجب بهبود سرعت پاسخ‌گویی از دیدگاه کاربر می‌شود. همچنین، سامانه زمان دریافت اولین توکن (Time to First Token – TTFT) و تأخیر کلی پاسخ را برای ارزیابی عملکرد ارسال جریانی پایش می‌کند.
 
-Language models may change over time, and different versions may have different capabilities or response formats.
+پیش از ارسال زمینه بازیابی‌شده به مدل زبانی، ماژول هماهنگ‌سازی فرایند RAG، مرتبط‌ترین قطعه‌ها را بر اساس امتیاز میزان ارتباط (Relevance Scores) و پنجره زمینه مدل (Context Window) انتخاب و سازمان‌دهی می‌کند.
 
-The system maintains model version information and uses controlled update procedures to reduce compatibility risks.
+سامانه حجم محتوای بازیابی‌شده را محدود می‌کند تا از تجاوز آن از ظرفیت پنجره زمینه مدل انتخاب‌شده جلوگیری شود. در صورت نیاز، قطعه‌های کم‌ارتباط‌تر حذف می‌شوند و در عین حال، مفیدترین اطلاعات برای تولید پاسخ حفظ می‌شوند.
 
-Before activating a new model version, its capabilities and compatibility with the existing application should be validated.
+این راهبرد به کنترل مصرف توکن، کاهش تأخیر پاسخ‌گویی و افزایش میزان ارتباط پاسخ‌های تولیدشده کمک می‌کند.
+#### ۴.۴ ارجاع به منابع و شماره صفحات (Source and Page References)
 
-#### 5.4 Fallback and Reliability
+سامانه برای هر قطعه از سند، فراداده‌های مربوط به آن را نگهداری می‌کند که شامل شناسه سند، شماره صفحه و شناسه قطعه است.
 
-If the selected model becomes unavailable or fails to process a request, the system can use a predefined fallback model when appropriate.
-The fallback model must satisfy the application's minimum capability, context window, output schema, and tool-calling requirements. It must also comply with the applicable privacy, Zero Data Retention (ZDR), and geographic processing policies. This ensures that switching to a fallback model does not introduce compatibility or data protection risks.
-Model updates should be monitored and tested to maintain consistent system behavior.
+مؤلفه نگاشت منابع و ارجاعات (Citation and Source Mapping) از این فراداده‌ها استفاده می‌کند تا پاسخ‌های تولیدشده را به بخش‌های پشتیبان آن‌ها در اسناد مرتبط سازد.
 
-The Model Registry and version compatibility mechanisms improve maintainability, reliability, and flexibility when integrating new language models.
-#### 5.5 JSON and Tool-Calling Schema Compatibility
+در نتیجه، کاربران می‌توانند ارجاعات به منابع مرتبط و شماره صفحات را در کنار پاسخ‌های تولیدشده مشاهده کنند.
 
-Different language models and providers may generate different JSON structures or tool-calling formats, even when they receive similar prompts. This issue is known as schema drift and can cause integration errors when switching models or providers.
+این قابلیت شفافیت را افزایش می‌دهد و به کاربران امکان می‌دهد صحت اطلاعات ارائه‌شده توسط سامانه را بررسی و تأیید کنند.
+### ۵. مدیریت مدل و سازگاری نسخه‌ها (Model Management and Version Compatibility)
 
-To reduce this risk, the system uses the following controls:
+#### ۵.۱ مخزن متمرکز مدل‌ها (Model Registry)
 
-- **Canonical Output Schema:** The application defines a standard internal JSON schema for structured LLM responses.
-- **Schema Validation:** Every structured response is validated against the expected schema before being processed.
-- **Tool-Calling Validation:** Tool names, required parameters, argument types, and permission rules are checked before executing any tool.
-- **Response Normalization:** Provider-specific response formats are converted into the application's standard internal representation.
-- **Controlled Error Handling:** Invalid responses may trigger a limited retry or a safe fallback model. Responses that remain invalid are rejected and logged.
+سامانه از یک مخزن متمرکز مدل‌ها (Model Registry) برای نگهداری اطلاعات مربوط به مدل‌های زبانی موجود استفاده می‌کند.
 
-These mechanisms reduce compatibility risks and prevent provider-specific output changes from directly affecting application components.
-#### 5.6 Model Evaluation Before Replacement
+این مخزن، شناسه مدل‌ها، ارائه‌دهندگان، نسخه‌ها، قابلیت‌ها، محدودیت‌های پنجره زمینه (Context Window)، هزینه‌ها و اطلاعات مربوط به وضعیت دسترس‌پذیری آن‌ها را ذخیره می‌کند.
 
-Before replacing an existing language model or activating a new model version, the candidate model must be evaluated to ensure that it meets the system's functional and non-functional requirements.
+این رویکرد متمرکز، مدیریت مدل‌ها را آسان‌تر می‌کند و از تعریف ثابت و پراکنده پیکربندی مدل‌ها (Hardcoding) در بخش‌های مختلف برنامه جلوگیری می‌کند.
 
-The evaluation process includes:
+مخزن مدل‌ها همچنین فراداده‌های عملیاتی مربوط به مدل‌های تأییدشده را نگهداری می‌کند؛ از جمله وضعیت ارزیابی، وضعیت فعال‌بودن و تاریخ آخرین بازبینی سازگاری. عملکرد مدل‌ها و قابلیت اطمینان ارائه‌دهندگان نیز در طول زمان پایش می‌شود تا تصمیم‌گیری آگاهانه درباره مسیریابی درخواست‌ها و به‌روزرسانی کنترل‌شده مدل‌ها امکان‌پذیر باشد.
+#### ۵.۲ انتخاب مدل (Model Selection)
 
-- **Answer Quality:** Evaluate response accuracy, relevance, groundedness, and citation correctness using a fixed evaluation dataset.
-- **Schema Compatibility:** Test JSON output validity, required fields, and tool-calling correctness.
-- **Performance:** Measure response latency, Time to First Token (TTFT), and request failure rate.
-- **Cost Efficiency:** Compare input and output token consumption and estimated request costs.
-- **Safety and Privacy:** Verify that the candidate model complies with the system's safety policies, data handling requirements, and applicable privacy restrictions.
+مؤلفه انتخاب مدل (Model Selection) بر اساس سیاست‌های ازپیش‌تعریف‌شده و الزامات سامانه، مدل مناسب را انتخاب می‌کند.
 
-The candidate model's results should be compared with the currently active model (baseline). A new model should only be activated if it meets the predefined acceptance criteria.
+معیارهای انتخاب می‌توانند شامل موارد زیر باشند:
 
-A staged rollout, such as a limited canary deployment, can reduce the risk of introducing compatibility or performance problems. If monitoring reveals significant quality degradation, increased errors, or unexpected costs, the system should support rollback to the previously approved model.
+- قابلیت‌های مدل و وظایف پشتیبانی‌شده توسط آن.
+- اندازه پنجره زمینه (Context Window).
+- کیفیت پاسخ.
+- هزینه مصرف.
+- دسترس‌پذیری ارائه‌دهنده.
 
-This controlled evaluation process helps maintain response quality, compatibility, reliability, and predictable operating costs during model updates.
-#### 5.7 Zero Data Retention and Geographic Restrictions
+سرویس مدیریت درخواست‌های مدل زبانی بزرگ (LLM Request Service)، درخواست‌ها را از طریق OpenRouter به مدل انتخاب‌شده ارسال می‌کند.
 
-Model selection must consider data privacy, retention policies, and geographic processing requirements in addition to cost and performance.
+انتخاب مدل از یک سیاست مسیریابی قابل‌تنظیم پیروی می‌کند که میان کیفیت پاسخ، هزینه تخمینی مصرف توکن، تأخیر پاسخ‌گویی و دسترس‌پذیری ارائه‌دهنده تعادل برقرار می‌سازد. الزامات مربوط به حریم خصوصی و صلاحیت جغرافیایی (Geographic Eligibility) به‌عنوان محدودیت‌های الزامی در نظر گرفته می‌شوند، نه معیارهای اختیاری برای بهینه‌سازی.
 
-The system uses privacy policies to determine which models and providers are eligible to process each request.
+از میان مدل‌هایی که این الزامات را برآورده می‌کنند، سامانه مناسب‌ترین گزینه را بر اساس پیچیدگی درخواست و اولویت‌های مسیریابی پیکربندی‌شده انتخاب می‌کند.
+#### ۵.۳ نسخه‌بندی مدل و سازگاری (Model Versioning and Compatibility)
 
-The following controls are applied:
+مدل‌های زبانی ممکن است در طول زمان تغییر کنند و نسخه‌های مختلف آن‌ها ممکن است از قابلیت‌ها یا قالب‌های پاسخ متفاوتی برخوردار باشند.
 
-- **Zero Data Retention (ZDR):** For requests containing sensitive documents, the system should prefer providers whose Zero Data Retention eligibility and terms have been verified.
-- **Provider Eligibility:** The Model Registry stores relevant privacy and data-retention information for each approved provider and model.
-- **Geographic Restrictions:** Provider and model selection must respect the data residency requirements of each tenant. Requests must only be routed to providers and processing regions permitted by the applicable policy.
-- **Policy Enforcement:** Before sending a request to OpenRouter, the LLM Request Service checks whether the selected provider and model satisfy the required privacy and geographic restrictions.
-- **Policy Updates:** Provider retention terms, ZDR eligibility, and supported processing regions must be reviewed periodically because these conditions may change.
+سامانه اطلاعات مربوط به نسخه مدل‌ها را نگهداری می‌کند و برای کاهش خطرات ناشی از ناسازگاری، از رویه‌های کنترل‌شده برای به‌روزرسانی آن‌ها استفاده می‌کند.
 
-If no eligible provider or model is available, the system should reject the request safely rather than route sensitive data through an unapproved provider.
+پیش از فعال‌سازی نسخه جدید یک مدل، باید قابلیت‌های آن و سازگاری‌اش با برنامه کاربردی موجود مورد ارزیابی و تأیید قرار گیرد.
+#### ۵.۴ مدل جایگزین و قابلیت اطمینان (Fallback and Reliability)
 
-These controls help protect document confidentiality and ensure that model selection follows the system's privacy and data residency requirements.
-### 6. Security, Privacy, and Zero Data Retention (ZDR)
+اگر مدل انتخاب‌شده از دسترس خارج شود یا در پردازش یک درخواست با شکست مواجه شود، سامانه می‌تواند در صورت مناسب بودن شرایط، از یک مدل جایگزین (Fallback Model) ازپیش‌تعریف‌شده استفاده کند.
 
-#### 6.1 Authentication and Access Control
+مدل جایگزین باید حداقل الزامات برنامه کاربردی را از نظر قابلیت‌ها، اندازه پنجره زمینه (Context Window)، طرح‌واره خروجی (Output Schema) و فراخوانی ابزارها (Tool Calling) برآورده کند. همچنین، این مدل باید با سیاست‌های مربوط به حریم خصوصی، نگهداری صفر داده (Zero Data Retention – ZDR) و پردازش جغرافیایی داده‌ها مطابقت داشته باشد. این الزامات تضمین می‌کنند که تغییر مدل به یک گزینه جایگزین، خطرات ناشی از ناسازگاری یا نقض الزامات حفاظت از داده‌ها را به همراه نداشته باشد.
 
-The system uses Authentication and Role-Based Access Control (RBAC) to manage user access.
+به‌روزرسانی مدل‌ها باید به‌منظور حفظ رفتار یکپارچه و پایدار سامانه، پایش و آزمایش شود.
 
-Users must be authenticated before accessing protected resources.
+مخزن متمرکز مدل‌ها (Model Registry) و سازوکارهای سازگاری نسخه‌ها، قابلیت نگهداری، قابلیت اطمینان و انعطاف‌پذیری سامانه را هنگام یکپارچه‌سازی مدل‌های زبانی جدید بهبود می‌بخشند.
+#### ۵.۵ سازگاری طرح‌واره JSON و فراخوانی ابزارها (JSON and Tool-Calling Schema Compatibility)
 
-The backend verifies user permissions before allowing access to documents, search results, or generated responses.
+مدل‌های زبانی و ارائه‌دهندگان مختلف ممکن است حتی در پاسخ به درخواست‌های مشابه، ساختارهای متفاوتی از JSON یا قالب‌های متفاوتی برای فراخوانی ابزارها تولید کنند. این مسئله که به آن تغییر تدریجی طرح‌واره (Schema Drift) گفته می‌شود، می‌تواند هنگام تغییر مدل یا ارائه‌دهنده، موجب بروز خطاهای یکپارچه‌سازی شود.
 
-#### 6.2 Tenant Isolation
+برای کاهش این خطر، سامانه از کنترل‌های زیر استفاده می‌کند:
 
-The architecture supports tenant-based data isolation.
+- **طرح‌واره استاندارد خروجی (Canonical Output Schema):** برنامه کاربردی یک طرح‌واره استاندارد داخلی JSON برای پاسخ‌های ساختاریافته مدل زبانی بزرگ تعریف می‌کند.
+- **اعتبارسنجی طرح‌واره (Schema Validation):** هر پاسخ ساختاریافته پیش از پردازش، با طرح‌واره مورد انتظار اعتبارسنجی می‌شود.
+- **اعتبارسنجی فراخوانی ابزارها (Tool-Calling Validation):** نام ابزارها، پارامترهای الزامی، انواع آرگومان‌ها و قواعد دسترسی، پیش از اجرای هر ابزار بررسی می‌شوند.
+- **یکسان‌سازی قالب پاسخ (Response Normalization):** قالب‌های پاسخ اختصاصی هر ارائه‌دهنده به قالب استاندارد داخلی برنامه کاربردی تبدیل می‌شوند.
+- **مدیریت کنترل‌شده خطا (Controlled Error Handling):** پاسخ‌های نامعتبر ممکن است موجب اجرای تعداد محدودی تلاش مجدد (Retry) یا استفاده از یک مدل جایگزین ایمن شوند. پاسخ‌هایی که همچنان نامعتبر باقی می‌مانند، رد شده و رویداد آن‌ها در گزارش‌های سامانه ثبت می‌شود.
 
-A Tenant ID is associated with relevant records and operations across PostgreSQL, Qdrant, and Redis.
+این سازوکارها خطرات ناشی از ناسازگاری را کاهش می‌دهند و مانع از آن می‌شوند که تغییرات اختصاصی در قالب خروجی ارائه‌دهندگان، مستقیماً بر اجزای برنامه کاربردی تأثیر بگذارند.
+#### ۵.۶ ارزیابی مدل پیش از جایگزینی (Model Evaluation Before Replacement)
 
-This ensures that users can only access documents and information belonging to their authorized tenant.
+پیش از جایگزینی یک مدل زبانی موجود یا فعال‌سازی نسخه جدید یک مدل، مدل کاندید باید ارزیابی شود تا اطمینان حاصل گردد که الزامات عملکردی و غیرعملکردی سامانه را برآورده می‌کند.
 
-#### 6.3 Data Protection
+فرایند ارزیابی شامل موارد زیر است:
 
-Original documents are stored in Object Storage, while document metadata and vector representations are maintained in their respective storage systems.
+- **کیفیت پاسخ (Answer Quality):** دقت، میزان ارتباط، میزان استناد پاسخ به محتوای اسناد (Groundedness) و صحت ارجاعات به منابع، با استفاده از یک مجموعه‌داده ارزیابی ثابت بررسی می‌شوند.
+- **سازگاری طرح‌واره (Schema Compatibility):** اعتبار خروجی JSON، وجود فیلدهای الزامی و صحت فراخوانی ابزارها آزمایش می‌شوند.
+- **کارایی (Performance):** تأخیر پاسخ‌گویی، زمان دریافت اولین توکن (Time to First Token – TTFT) و نرخ شکست درخواست‌ها اندازه‌گیری می‌شوند.
+- **بهینه‌سازی هزینه (Cost Efficiency):** میزان مصرف توکن‌های ورودی و خروجی و هزینه تخمینی درخواست‌ها با یکدیگر مقایسه می‌شوند.
+- **ایمنی و حریم خصوصی (Safety and Privacy):** انطباق مدل کاندید با سیاست‌های ایمنی سامانه، الزامات مربوط به مدیریت داده‌ها و محدودیت‌های قابل‌اعمال در زمینه حریم خصوصی بررسی می‌شود.
 
-Access to these resources is controlled by the backend.
+نتایج مدل کاندید باید با نتایج مدل فعال فعلی (Baseline) مقایسه شوند. نسخه جدید یک مدل تنها زمانی باید فعال شود که معیارهای پذیرش ازپیش‌تعریف‌شده را برآورده کند.
 
-The system should use secure communication channels and appropriate access controls to protect data during storage and transmission.
-Data protection is enforced through encryption at rest and encryption in transit. Communication between the frontend, backend, databases, storage services, and external providers must use secure protocols such as HTTPS/TLS where applicable.
+استقرار مرحله‌ای، مانند استقرار آزمایشی محدود (Canary Deployment)، می‌تواند خطر بروز مشکلات مربوط به سازگاری یا کارایی را کاهش دهد. اگر پایش سامانه نشان‌دهنده افت قابل‌توجه کیفیت، افزایش خطاها یا هزینه‌های غیرمنتظره باشد، سامانه باید امکان بازگشت (Rollback) به مدل تأییدشده قبلی را فراهم کند.
 
-Stored documents, database records, and cached sensitive information should be protected using appropriate encryption mechanisms. Access credentials, API keys, and provider secrets must be stored securely and must not be exposed in application code, logs, or client-side components.
-Uploaded documents must undergo security validation before entering the processing pipeline. The system should validate file types, enforce file size limits, and apply appropriate malware scanning where supported.
+این فرایند ارزیابی کنترل‌شده به حفظ کیفیت پاسخ‌ها، سازگاری، قابلیت اطمینان و پیش‌بینی‌پذیری هزینه‌های عملیاتی در زمان به‌روزرسانی مدل‌ها کمک می‌کند.
+#### ۵.۷ نگهداری صفر داده و محدودیت‌های جغرافیایی (Zero Data Retention and Geographic Restrictions)
 
-Document processing workers should operate with restricted permissions and should not execute embedded scripts or active content from uploaded files. Extracted document content must also be treated as untrusted input when constructing prompts for language models to reduce the risk of prompt injection and unauthorized tool execution.
-#### 6.4 Zero Data Retention (ZDR)
+انتخاب مدل باید علاوه بر هزینه و کارایی، الزامات مربوط به حریم خصوصی داده‌ها، سیاست‌های نگهداری اطلاعات و محدودیت‌های پردازش جغرافیایی را نیز در نظر بگیرد.
 
-The system considers Zero Data Retention (ZDR) policies when sending document content to external language model providers.
+سامانه از سیاست‌های حریم خصوصی برای تعیین مدل‌ها و ارائه‌دهندگانی استفاده می‌کند که مجاز به پردازش هر درخواست هستند.
 
-The LLM Request Service applies ZDR policy filtering before forwarding requests through OpenRouter.
+کنترل‌های زیر اعمال می‌شوند:
 
-When required, only providers and models that satisfy the configured data retention requirements should be selected.
+- **نگهداری صفر داده (Zero Data Retention – ZDR):** برای درخواست‌هایی که حاوی اسناد حساس هستند، سامانه باید ارائه‌دهندگانی را در اولویت قرار دهد که شرایط و وضعیت واجد شرایط بودن آن‌ها برای نگهداری صفر داده بررسی و تأیید شده باشد.
+- **صلاحیت ارائه‌دهنده (Provider Eligibility):** مخزن مدل‌ها (Model Registry)، اطلاعات مرتبط با حریم خصوصی و سیاست‌های نگهداری داده را برای هر ارائه‌دهنده و مدل تأییدشده ذخیره می‌کند.
+- **محدودیت‌های جغرافیایی (Geographic Restrictions):** انتخاب ارائه‌دهنده و مدل باید الزامات محل نگهداری داده‌های (Data Residency) هر مستأجر (Tenant) را رعایت کند. درخواست‌ها فقط باید به ارائه‌دهندگان و مناطق پردازشی‌ای مسیریابی شوند که مطابق سیاست‌های مربوطه مجاز هستند.
+- **اجرای سیاست‌ها (Policy Enforcement):** پیش از ارسال درخواست به OpenRouter، سرویس مدیریت درخواست‌های LLM بررسی می‌کند که آیا ارائه‌دهنده و مدل انتخاب‌شده، محدودیت‌های الزامی مربوط به حریم خصوصی و پردازش جغرافیایی را برآورده می‌کنند یا خیر.
+- **به‌روزرسانی سیاست‌ها (Policy Updates):** شرایط نگهداری داده توسط ارائه‌دهندگان، وضعیت واجد شرایط بودن برای ZDR و مناطق پردازشی پشتیبانی‌شده باید به‌صورت دوره‌ای بازبینی شوند؛ زیرا این شرایط ممکن است در طول زمان تغییر کنند.
 
-This approach helps reduce the risk of unnecessary retention of sensitive document content by external providers.
+اگر هیچ ارائه‌دهنده یا مدل واجد شرایطی در دسترس نباشد، سامانه باید درخواست را به‌صورت ایمن رد کند و از مسیریابی داده‌های حساس از طریق ارائه‌دهنده‌ای که تأیید نشده است، خودداری کند.
 
-Provider ZDR capabilities, data retention terms, and geographic processing restrictions must be verified before a provider is considered eligible. These policies should be reviewed periodically because provider terms and capabilities may change. If no eligible provider satisfies the required privacy constraints, the system should reject the request rather than route sensitive content to a non-compliant provider.
-#### 6.5 Privacy Considerations
+این کنترل‌ها به حفاظت از محرمانگی اسناد کمک می‌کنند و اطمینان می‌دهند که انتخاب مدل مطابق با الزامات حریم خصوصی و محل نگهداری داده‌ها در سامانه انجام می‌شود.
+### ۶. امنیت، حریم خصوصی و نگهداری صفر داده (Security, Privacy, and Zero Data Retention – ZDR)
 
-The architecture follows the principle of minimizing unnecessary data exposure.
+#### ۶.۱ احراز هویت و کنترل دسترسی (Authentication and Access Control)
 
-Only the information required for processing and answer generation should be shared with external services.
+سامانه برای مدیریت سطح دسترسی کاربران از احراز هویت (Authentication) و کنترل دسترسی مبتنی بر نقش (Role-Based Access Control – RBAC) استفاده می‌کند.
 
-Privacy requirements, access permissions, and provider data retention policies should be reviewed and enforced throughout the system lifecycle.
-The system should also define document retention and deletion policies. When a user or authorized administrator requests document deletion, the system must remove the original file and its associated metadata, extracted content, vector embeddings, and relevant cache entries according to the applicable retention policy.
+کاربران پیش از دسترسی به منابع محافظت‌شده، باید احراز هویت شوند.
 
-Deletion operations should be coordinated across Object Storage, PostgreSQL, Qdrant, and Redis to prevent outdated or unauthorized document information from remaining accessible.
-The system should maintain an auditable record of document deletion requests and their processing status. Deletion workflows should include verification steps to confirm that the original files, metadata, extracted content, vector embeddings, and relevant cache entries have been removed successfully. If deletion from any storage component fails, the system should retry the operation and report the failure for administrative review.
-### 7. Architectural Decisions and Design Considerations
+بک‌اند (Backend) پیش از صدور مجوز دسترسی به اسناد، نتایج جست‌وجو یا پاسخ‌های تولیدشده، مجوزهای دسترسی کاربران را بررسی می‌کند.
 
-#### 7.1 Modular Monolith for the Initial Architecture
+#### ۶.۲ جداسازی مستأجران (Tenant Isolation)
 
-A Modular Monolith based on FastAPI was selected for the initial system architecture.
+معماری سامانه از جداسازی داده‌ها بر اساس مستأجر (Tenant) پشتیبانی می‌کند.
 
-This approach keeps deployment and maintenance relatively simple while separating the main application responsibilities into independent modules.
+شناسه مستأجر (Tenant ID) در رکوردها و عملیات مرتبط در پایگاه‌های داده PostgreSQL و Qdrant و همچنین در Redis درج و استفاده می‌شود.
 
-It also provides a clear foundation for future architectural evolution.
+این سازوکار تضمین می‌کند که کاربران فقط به اسناد و اطلاعات متعلق به مستأجری دسترسی داشته باشند که مجوز دسترسی به آن را دارند.
 
-#### 7.2 Asynchronous Document Processing
+#### ۶.۳ حفاظت از داده‌ها (Data Protection)
 
-RabbitMQ was selected as the message broker for asynchronous document processing.
+اسناد اصلی در فضای ذخیره‌سازی اشیا (Object Storage) نگهداری می‌شوند؛ درحالی‌که فراداده‌های اسناد و نمایش‌های برداری آن‌ها در سامانه‌های ذخیره‌سازی مربوط به خود نگهداری می‌شوند.
 
-This decision separates resource-intensive processing tasks from user-facing API requests and allows processing workers to scale independently.
+دسترسی به این منابع تحت کنترل بک‌اند (Backend) قرار دارد.
 
-#### 7.3 Model Management Decisions
+سامانه باید برای حفاظت از داده‌ها هنگام ذخیره‌سازی و انتقال، از کانال‌های ارتباطی امن و کنترل‌های دسترسی مناسب استفاده کند.
 
-A centralized Model Registry was selected to manage available language models and their configurations.
+حفاظت از داده‌ها از طریق رمزنگاری داده‌ها در حالت ذخیره‌شده (Encryption at Rest) و رمزنگاری داده‌ها هنگام انتقال (Encryption in Transit) اعمال می‌شود. ارتباط میان فرانت‌اند، بک‌اند، پایگاه‌های داده، سرویس‌های ذخیره‌سازی و ارائه‌دهندگان خارجی باید در موارد مقتضی از پروتکل‌های امن مانند HTTPS/TLS استفاده کند.
 
-Controlled model versioning and compatibility validation were also considered necessary to reduce the risks associated with model updates.
+اسناد ذخیره‌شده، رکوردهای پایگاه داده و اطلاعات حساس موجود در حافظه نهان (Cache) باید با استفاده از سازوکارهای رمزنگاری مناسب محافظت شوند. اعتبارنامه‌های دسترسی (Access Credentials)، کلیدهای API و اطلاعات محرمانه ارائه‌دهندگان (Provider Secrets) باید به‌صورت امن نگهداری شوند و نباید در کد برنامه، گزارش‌های سامانه (Logs) یا اجزای سمت کاربر (Client-Side Components) در معرض دسترسی قرار گیرند.
 
-These decisions are documented in the following Architecture Decision Records (ADRs):
+اسناد بارگذاری‌شده باید پیش از ورود به خط لوله پردازش، تحت اعتبارسنجی امنیتی قرار گیرند. سامانه باید نوع فایل‌ها را بررسی کند، محدودیت‌های اندازه فایل را اعمال کند و در صورت پشتیبانی، اسکن بدافزار (Malware Scanning) مناسب را انجام دهد.
 
-- ADR-01: Model Registry and Selection
-- ADR-02: Model Versioning and Compatibility
+کارگرهای پردازش اسناد (Document Processing Workers) باید با مجوزهای محدود فعالیت کنند و نباید اسکریپت‌های تعبیه‌شده یا محتوای فعال (Active Content) موجود در فایل‌های بارگذاری‌شده را اجرا کنند. همچنین، هنگام ساخت پرامپت برای مدل‌های زبانی، محتوای استخراج‌شده از اسناد باید به‌عنوان ورودی غیرقابل‌اعتماد (Untrusted Input) در نظر گرفته شود تا خطر تزریق پرامپت (Prompt Injection) و اجرای غیرمجاز ابزارها کاهش یابد.
+#### ۶.۴ نگهداری صفر داده (Zero Data Retention – ZDR)
 
-#### 7.3.1 Cost Management Decisions
+سامانه هنگام ارسال محتوای اسناد به ارائه‌دهندگان خارجی مدل‌های زبانی، سیاست‌های نگهداری صفر داده (ZDR) را در نظر می‌گیرد.
 
-Cost-based model routing and token quota enforcement were selected to control LLM usage costs and prevent uncontrolled resource consumption.
+سرویس مدیریت درخواست‌های مدل زبانی بزرگ (LLM Request Service)، پیش از ارسال درخواست‌ها از طریق OpenRouter، فیلترسازی بر اساس سیاست‌های ZDR را اعمال می‌کند.
 
-The system considers model pricing, request complexity, provider availability, and configured budget limits when selecting language models.
+در مواردی که رعایت این الزامات ضروری باشد، فقط ارائه‌دهندگان و مدل‌هایی باید انتخاب شوند که الزامات پیکربندی‌شده مربوط به نگهداری داده را برآورده می‌کنند.
 
-These decisions are documented in the following ADRs:
+این رویکرد به کاهش خطر نگهداری غیرضروری محتوای حساس اسناد توسط ارائه‌دهندگان خارجی کمک می‌کند.
 
-- ADR-03: Cost-Based Model Routing
-- ADR-04: Token Quota and Budget Enforcement
+قابلیت‌های ارائه‌دهندگان در زمینه ZDR، شرایط نگهداری داده‌ها و محدودیت‌های پردازش جغرافیایی باید پیش از تأیید صلاحیت آن‌ها بررسی شوند. این سیاست‌ها باید به‌صورت دوره‌ای بازبینی شوند؛ زیرا شرایط و قابلیت‌های ارائه‌دهندگان ممکن است تغییر کنند. اگر هیچ ارائه‌دهنده واجد شرایطی نتواند محدودیت‌های الزامی حریم خصوصی را برآورده کند، سامانه باید درخواست را رد کند و از مسیریابی محتوای حساس به ارائه‌دهنده‌ای که با این الزامات مطابقت ندارد، خودداری کند.
+#### ۶.۵ ملاحظات حریم خصوصی (Privacy Considerations)
 
-#### 7.3.2 Availability and Reliability Decisions
+معماری سامانه از اصل به حداقل رساندن افشای غیرضروری داده‌ها پیروی می‌کند.
 
-A two-layer provider failover strategy was selected to improve the availability of LLM services.
+فقط اطلاعاتی که برای پردازش و تولید پاسخ ضروری هستند، باید با سرویس‌های خارجی به اشتراک گذاشته شوند.
 
-The architecture combines provider-level fallback mechanisms with application-level circuit breakers, retry policies, and backpressure to handle provider failures and traffic spikes.
+الزامات حریم خصوصی، مجوزهای دسترسی و سیاست‌های نگهداری داده توسط ارائه‌دهندگان باید در تمام مراحل چرخه عمر سامانه (System Lifecycle) مورد بازبینی و اجرا قرار گیرند.
 
-These decisions are documented in the following ADRs:
+سامانه همچنین باید سیاست‌های مشخصی برای نگهداری و حذف اسناد تعریف کند. هنگامی که کاربر یا مدیر مجاز درخواست حذف یک سند را ارائه می‌دهد، سامانه باید فایل اصلی و تمام فراداده‌های مرتبط، محتوای استخراج‌شده، بردارهای تعبیه‌شده و ورودی‌های مرتبط در حافظه نهان (Cache) را مطابق با سیاست نگهداری داده‌های مربوطه حذف کند.
 
-- ADR-05: Provider Failover and Circuit Breaker
-- ADR-06: Backpressure and Traffic Management
-#### 7.4 Storage Technology Decisions
+عملیات حذف باید میان فضای ذخیره‌سازی اشیا (Object Storage)، پایگاه داده PostgreSQL، پایگاه داده Qdrant و Redis هماهنگ شود تا از باقی ماندن اطلاعات قدیمی یا غیرمجاز اسناد در دسترس کاربران جلوگیری شود.
 
-Different storage technologies were selected according to their responsibilities:
+سامانه باید سوابق قابل حسابرسی (Auditable Records) از درخواست‌های حذف اسناد و وضعیت پردازش آن‌ها را نگهداری کند.
+### ۷. تصمیم‌ها و ملاحظات معماری
 
-- PostgreSQL for structured data and document metadata.
-- S3/MinIO for original document storage.
-- Qdrant for vector embeddings and semantic retrieval.
-- Redis for caching and temporary data.
+#### ۷.۱ معماری یکپارچه ماژولار برای نسخه اولیه سامانه
 
-This separation allows each storage component to serve its intended purpose.
+برای معماری اولیه سامانه، رویکرد یکپارچه ماژولار (Modular Monolith) مبتنی بر FastAPI انتخاب شده است.
 
-#### 7.5 Future Scalability
+این رویکرد، ضمن تفکیک مسئولیت‌های اصلی برنامه کاربردی در قالب ماژول‌های مستقل، فرایند استقرار و نگهداری سامانه را نسبتاً ساده نگه می‌دارد.
 
-The architecture provides a migration path from a Modular Monolith to a Service-Oriented Architecture.
+همچنین، این معماری زیرساخت مناسبی برای تکامل معماری سامانه در آینده فراهم می‌کند.
 
-Independent services, scalable worker pools, database replication, and distributed storage components can be introduced as system requirements grow.
+#### ۷.۲ پردازش ناهمگام اسناد
 
-These design considerations aim to balance implementation simplicity, performance, maintainability, and future scalability.
-### 8. Conclusion
+RabbitMQ به‌عنوان کارگزار پیام (Message Broker) برای پردازش ناهمگام اسناد انتخاب شده است.
 
-This report presented the proposed software architecture for the AI Document Intelligence system.
+این تصمیم، وظایف پردازشی سنگین و نیازمند منابع زیاد را از درخواست‌های API کاربران جدا می‌کند و امکان می‌دهد کارگرهای پردازشی (Processing Workers) به‌صورت مستقل مقیاس‌پذیر شوند.
 
-The architecture combines document processing, asynchronous task execution, vector-based retrieval, and Large Language Models to provide intelligent document understanding and question answering.
+#### ۷.۳ تصمیم‌های مربوط به مدیریت مدل‌ها
 
-The use of a Modular Monolith for the initial architecture provides a manageable foundation, while the proposed migration toward a Service-Oriented Architecture supports future growth.
+برای مدیریت مدل‌های زبانی موجود و پیکربندی‌های آن‌ها، یک مخزن متمرکز مدل (Model Registry) انتخاب شده است.
 
-The design also considers important requirements such as source and page references, model version compatibility, tenant isolation, security, and Zero Data Retention policies.
+همچنین، نسخه‌بندی کنترل‌شده مدل‌ها و اعتبارسنجی سازگاری آن‌ها ضروری در نظر گرفته شده‌اند تا خطرات ناشی از به‌روزرسانی مدل‌ها کاهش یابد.
 
-Overall, the proposed architecture aims to provide a scalable, maintainable, and privacy-aware foundation for an intelligent document processing system.
+این تصمیم‌ها در سوابق تصمیم‌گیری معماری (Architecture Decision Records - ADRs) زیر مستند شده‌اند:
 
-The architecture also incorporates cost governance, provider availability management, and capacity planning to support predictable operation at different growth stages. Model routing, token quotas, caching, failover mechanisms, and backpressure policies help balance performance, reliability, and operational costs. The capacity and cost estimates provide an initial basis for evaluating infrastructure requirements as the system scales from K10 to M1.
-### Appendix A. Related Architecture Artifacts
+- ADR-01: مخزن مدل و انتخاب مدل (Model Registry and Selection)
+- ADR-02: نسخه‌بندی و سازگاری مدل‌ها (Model Versioning and Compatibility)
 
-The following artifacts provide additional details about the proposed system architecture:
+#### ۷.۴ تصمیم‌های مربوط به مدیریت هزینه
+مسیریابی مدل مبتنی بر هزینه (Cost-Based Model Routing) و اعمال سهمیه مصرف توکن (Token Quota Enforcement) به‌منظور کنترل هزینه‌های استفاده از LLM و جلوگیری از مصرف بی‌رویه منابع انتخاب شده‌اند.
 
-#### Component Diagrams
+سامانه هنگام انتخاب مدل‌های زبانی، عواملی مانند قیمت‌گذاری مدل، پیچیدگی درخواست، دسترس‌پذیری ارائه‌دهنده و محدودیت‌های بودجه‌ای پیکربندی‌شده را در نظر می‌گیرد.
 
-- [Document Processing Architecture](../diagrams/01-document-processing-architecture.md)
-- [RAG and Model Management Architecture](../diagrams/02-rag-model-management.md)
-- [K10 Context Diagram](../diagrams/04-k10-context-diagram.md)
-- [K10 Container Diagram](../diagrams/05-k10-container-diagram.md)
-- [K10 Component Diagram](../diagrams/06-k10-component-diagram.md)
-- [M1 Context Diagram](../diagrams/07-m1-context-diagram.md)
-- [M1 Container Diagram](../diagrams/08-m1-container-diagram.md)
-- [M1 Component Diagram](../diagrams/09-m1-component-diagram.md)
+این تصمیم‌ها در سوابق تصمیم‌گیری معماری (ADRs) زیر مستند شده‌اند:
 
-#### Sequence Diagrams
+- ADR-03: مسیریابی مدل مبتنی بر هزینه (Cost-Based Model Routing)
+- ADR-04: اعمال سهمیه توکن و مدیریت بودجه (Token Quota and Budget Enforcement)
 
-- [Async Batch Pipeline Sequence](../diagrams/03-async-batch-pipeline-sequence.md)
-- [Interactive Streaming Sequence](../diagrams/10-interactive-streaming-sequence.md)
-- [Provider Error and Fallback Sequence](../diagrams/11-provider-error-fallback-sequence.md)
+#### ۷.۵ تصمیم‌های مربوط به دسترس‌پذیری و قابلیت اطمینان
+برای بهبود دسترس‌پذیری سرویس‌های LLM، راهبرد انتقال به ارائه‌دهنده جایگزین در دو سطح (Two-Layer Provider Failover) انتخاب شده است.
 
-#### OpenRouter Governance and Capacity Artifacts
+این معماری، سازوکارهای جایگزینی در سطح ارائه‌دهنده را با مدارشکن‌ها (Circuit Breakers)، سیاست‌های تلاش مجدد (Retry Policies) و مدیریت فشار ورودی (Backpressure) در سطح برنامه کاربردی ترکیب می‌کند تا خرابی ارائه‌دهندگان و افزایش ناگهانی ترافیک را مدیریت کند.
 
-- [OpenRouter Cost Management](OPENROUTER-COST-MANAGEMENT.md)
-- [OpenRouter Availability Management](OPENROUTER-AVAILABILITY-MANAGEMENT.md)
-- [Capacity and Cost Estimation](CAPACITY-AND-COST-ESTIMATION.md)
+این تصمیم‌ها در سوابق تصمیم‌گیری معماری (ADRs) زیر مستند شده‌اند:
 
-#### Architecture Decision Records
+- ADR-05: انتقال به ارائه‌دهنده جایگزین و مدارشکن (Provider Failover and Circuit Breaker)
+- ADR-06: مدیریت فشار ورودی و ترافیک (Backpressure and Traffic Management)
+#### ۷.۶ تصمیم‌های مربوط به فناوری‌های ذخیره‌سازی
 
-- [ADR-01: Model Registry and Selection](ADR-01-model-registry-and-selection.md)
-- [ADR-02: Model Versioning and Compatibility](ADR-02-model-versioning-and-compatibility.md)
-- [ADR-03: Cost-Based Model Routing](ADR-03-cost-based-model-routing.md)
-- [ADR-04: Token Quota and Budget Enforcement](ADR-04-token-quota-and-budget-enforcement.md)
-- [ADR-05: Provider Failover and Circuit Breaker](ADR-05-provider-failover-and-circuit-breaker.md)
-- [ADR-06: Backpressure and Traffic Management](ADR-06-backpressure-and-traffic-management.md)
+فناوری‌های ذخیره‌سازی مختلف، متناسب با مسئولیت‌های هر بخش انتخاب شده‌اند:
+
+- PostgreSQL برای ذخیره‌سازی داده‌های ساختاریافته و فراداده اسناد.
+- S3/MinIO برای ذخیره‌سازی اسناد اصلی.
+- Qdrant برای نگهداری بردارهای تعبیه‌شده (Vector Embeddings) و بازیابی معنایی (Semantic Retrieval).
+- Redis برای حافظه نهان (Caching) و داده‌های موقت.
+
+این تفکیک به هر یک از اجزای ذخیره‌سازی امکان می‌دهد وظیفه موردنظر خود را به‌صورت مستقل و متناسب با کاربردش انجام دهد.
+#### ۷.۷ مقیاس‌پذیری در آینده
+
+این معماری، مسیر مهاجرت از معماری یکپارچه ماژولار (Modular Monolith) به معماری سرویس‌گرا (Service-Oriented Architecture) را فراهم می‌کند.
+
+با افزایش نیازمندی‌های سامانه، می‌توان سرویس‌های مستقل، مجموعه‌های مقیاس‌پذیر کارگرهای پردازشی (Worker Pools)، تکثیر پایگاه داده (Database Replication) و اجزای ذخیره‌سازی توزیع‌شده را به معماری اضافه کرد.
+
+هدف از این ملاحظات طراحی، ایجاد تعادل میان سادگی پیاده‌سازی، کارایی، قابلیت نگهداری و مقیاس‌پذیری در آینده است.
+### ۸. نتیجه‌گیری
+
+این گزارش، معماری نرم‌افزاری پیشنهادی برای سامانه هوشمند پردازش اسناد (AI Document Intelligence) را ارائه کرد.
+
+این معماری، پردازش اسناد، اجرای ناهمگام وظایف، بازیابی مبتنی بر بردار و مدل‌های زبانی بزرگ (Large Language Models) را با یکدیگر ترکیب می‌کند تا قابلیت درک هوشمند اسناد و پاسخ‌گویی به پرسش‌های کاربران را فراهم سازد.
+
+استفاده از معماری یکپارچه ماژولار (Modular Monolith) در نسخه اولیه، زیرساختی قابل مدیریت برای سامانه فراهم می‌کند؛ درحالی‌که مهاجرت پیشنهادی به‌سوی معماری سرویس‌گرا (Service-Oriented Architecture)، از رشد و توسعه آن در آینده پشتیبانی می‌کند.
+
+در طراحی این معماری، نیازمندی‌های مهمی مانند ارجاع به منابع و شماره صفحات، سازگاری نسخه‌های مدل، جداسازی مستأجران، امنیت و سیاست‌های نگهداری صفر داده (Zero Data Retention) نیز در نظر گرفته شده‌اند.
+
+در مجموع، هدف از معماری پیشنهادی، فراهم‌کردن زیرساختی مقیاس‌پذیر، قابل نگهداری و مبتنی بر ملاحظات حریم خصوصی برای یک سامانه هوشمند پردازش اسناد است.
+
+همچنین، این معماری سازوکارهای مدیریت هزینه، مدیریت دسترس‌پذیری ارائه‌دهندگان و برنامه‌ریزی ظرفیت را در بر می‌گیرد تا عملکرد قابل پیش‌بینی سامانه را در مراحل مختلف رشد پشتیبانی کند. مسیریابی مدل‌ها، سهمیه‌بندی توکن‌ها، استفاده از حافظه نهان (Caching)، سازوکارهای انتقال به سرویس جایگزین (Failover) و سیاست‌های مدیریت فشار ورودی (Backpressure)، به ایجاد تعادل میان کارایی، قابلیت اطمینان و هزینه‌های عملیاتی کمک می‌کنند. برآوردهای ظرفیت و هزینه نیز مبنایی اولیه برای ارزیابی نیازمندی‌های زیرساختی در مسیر مقیاس‌پذیری سامانه از K10 تا M1 فراهم می‌کنند.
+### پیوست الف. مستندات مرتبط با معماری
+
+مستندات و فایل‌های زیر، جزئیات بیشتری درباره معماری پیشنهادی سامانه ارائه می‌کنند:
+
+#### نمودارهای معماری (Architecture Diagrams)
+
+- [معماری پردازش اسناد](../diagrams/01-document-processing-architecture.md)
+- [معماری RAG و مدیریت مدل‌ها](../diagrams/02-rag-model-management.md)
+- [نمودار زمینه K10](../diagrams/04-k10-context-diagram.md)
+- [نمودار کانتینر K10](../diagrams/05-k10-container-diagram.md)
+- [نمودار اجزای K10](../diagrams/06-k10-component-diagram.md)
+- [نمودار زمینه M1](../diagrams/07-m1-context-diagram.md)
+- [نمودار کانتینر M1](../diagrams/08-m1-container-diagram.md)
+- [نمودار اجزای M1](../diagrams/09-m1-component-diagram.md)
+
+#### نمودارهای توالی (Sequence Diagrams)
+
+- [نمودار توالی خط لوله پردازش دسته‌ای ناهمگام](../diagrams/03-async-batch-pipeline-sequence.md)
+- [نمودار توالی پاسخ تعاملی جریانی](../diagrams/10-interactive-streaming-sequence.md)
+- [نمودار توالی خطای ارائه‌دهنده و انتقال به سرویس جایگزین](../diagrams/11-provider-error-fallback-sequence.md)
+
+#### مستندات مدیریت OpenRouter و ظرفیت سامانه
+
+- [مدیریت هزینه OpenRouter](OPENROUTER-COST-MANAGEMENT.md)
+- [مدیریت دسترس‌پذیری OpenRouter](OPENROUTER-AVAILABILITY-MANAGEMENT.md)
+- [برآورد ظرفیت و هزینه](CAPACITY-AND-COST-ESTIMATION.md)
+
+#### سوابق تصمیم‌گیری معماری (Architecture Decision Records)
+
+- [ADR-01: مخزن مدل و انتخاب مدل (Model Registry and Selection)](ADR-01-model-registry-and-selection.md)
+- [ADR-02: نسخه‌بندی و سازگاری مدل‌ها (Model Versioning and Compatibility)](ADR-02-model-versioning-and-compatibility.md)
+- [ADR-03: مسیریابی مدل مبتنی بر هزینه (Cost-Based Model Routing)](ADR-03-cost-based-model-routing.md)
+- [ADR-04: اعمال سهمیه توکن و مدیریت بودجه (Token Quota and Budget Enforcement)](ADR-04-token-quota-and-budget-enforcement.md)
+- [ADR-05: انتقال به ارائه‌دهنده جایگزین و مدارشکن (Provider Failover and Circuit Breaker)](ADR-05-provider-failover-and-circuit-breaker.md)
+- [ADR-06: مدیریت فشار ورودی و ترافیک (Backpressure and Traffic Management)](ADR-06-backpressure-and-traffic-management.md)
