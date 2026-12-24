@@ -35,4 +35,4 @@ sequenceDiagram
         API-->>FE: Forward streaming response
         FE-->>User: Display response incrementally
     end
-    ```
+ 
