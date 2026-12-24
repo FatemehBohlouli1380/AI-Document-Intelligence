@@ -372,6 +372,7 @@ The use of a Modular Monolith for the initial architecture provides a manageable
 The design also considers important requirements such as source and page references, model version compatibility, tenant isolation, security, and Zero Data Retention policies.
 
 Overall, the proposed architecture aims to provide a scalable, maintainable, and privacy-aware foundation for an intelligent document processing system.
+
 ### Appendix A. Related Architecture Artifacts
 
 The following artifacts provide additional details about the proposed system architecture:
@@ -380,12 +381,30 @@ The following artifacts provide additional details about the proposed system arc
 
 - [Document Processing Architecture](../diagrams/01-document-processing-architecture.md)
 - [RAG and Model Management Architecture](../diagrams/02-rag-model-management.md)
+- [K10 Context Diagram](../diagrams/04-k10-context-diagram.md)
+- [K10 Container Diagram](../diagrams/05-k10-container-diagram.md)
+- [K10 Component Diagram](../diagrams/06-k10-component-diagram.md)
+- [M1 Context Diagram](../diagrams/07-m1-context-diagram.md)
+- [M1 Container Diagram](../diagrams/08-m1-container-diagram.md)
+- [M1 Component Diagram](../diagrams/09-m1-component-diagram.md)
 
-#### Sequence Diagram
+#### Sequence Diagrams
 
 - [Async Batch Pipeline Sequence](../diagrams/03-async-batch-pipeline-sequence.md)
+- [Interactive Streaming Sequence](../diagrams/10-interactive-streaming-sequence.md)
+- [Provider Error and Fallback Sequence](../diagrams/11-provider-error-fallback-sequence.md)
+
+#### OpenRouter Governance and Capacity Artifacts
+
+- [OpenRouter Cost Management](OPENROUTER-COST-MANAGEMENT.md)
+- [OpenRouter Availability Management](OPENROUTER-AVAILABILITY-MANAGEMENT.md)
+- [Capacity and Cost Estimation](CAPACITY-AND-COST-ESTIMATION.md)
 
 #### Architecture Decision Records
 
 - [ADR-01: Model Registry and Selection](ADR-01-model-registry-and-selection.md)
 - [ADR-02: Model Versioning and Compatibility](ADR-02-model-versioning-and-compatibility.md)
+- [ADR-03: Cost-Based Model Routing](ADR-03-cost-based-model-routing.md)
+- [ADR-04: Token Quota and Budget Enforcement](ADR-04-token-quota-and-budget-enforcement.md)
+- [ADR-05: Provider Failover and Circuit Breaker](ADR-05-provider-failover-and-circuit-breaker.md)
+- [ADR-06: Backpressure and Traffic Management](ADR-06-backpressure-and-traffic-management.md)
