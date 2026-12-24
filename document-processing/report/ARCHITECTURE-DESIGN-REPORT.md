@@ -85,3 +85,228 @@ Users interact with the system through the React Frontend. Requests are sent to 
 Document-related requests are handled by Document Management, while questions about uploaded documents are coordinated by RAG Orchestration.
 
 The backend communicates with the appropriate storage components and external language model provider to process requests and return results to users.
+### 3. Document Upload and Processing Pipeline
+
+#### 3.1 Document Upload
+
+Users upload PDF or Word documents through the React Frontend.
+
+The FastAPI Backend receives the uploaded files and performs initial validation, including file type, file size, and access permissions.
+
+After validation, the original document is stored in Object Storage (S3/MinIO), while its metadata and processing status are recorded in PostgreSQL.
+
+#### 3.2 Asynchronous Processing
+
+Document processing can require significant computational resources, especially when OCR and embedding generation are involved.
+
+To avoid keeping users waiting, the system uses an asynchronous processing pipeline based on RabbitMQ.
+
+After storing the document, the backend publishes a processing job to RabbitMQ and immediately returns an acknowledgment to the frontend.
+
+Document Processing Workers consume these jobs and process documents independently of the main API request.
+
+#### 3.3 Text Extraction and OCR
+
+Workers identify the document type and extract its textual content.
+
+For digital PDF and Word files, the system uses appropriate text extraction methods.
+
+For scanned PDF pages or image-based documents, Optical Character Recognition (OCR) is applied when necessary to recognize text from images.
+
+The extracted text is then cleaned and prepared for further processing.
+
+#### 3.4 Chunking and Embedding Generation
+
+The extracted text is divided into smaller sections called chunks.
+
+Chunking helps the retrieval system identify relevant parts of a document instead of processing the entire document for every question.
+
+Each chunk is converted into a numerical vector representation called an embedding.
+
+The generated embeddings, together with relevant metadata such as document identifiers, page numbers, and chunk identifiers, are stored in Qdrant.
+
+#### 3.5 Processing Status and Completion
+
+During processing, the system updates the document status in PostgreSQL.
+
+The frontend can periodically check the processing status and inform the user when the document becomes available for search and question answering.
+
+The original document remains in Object Storage, while its extracted content and vector representations are used by the retrieval system.
+### 4. Retrieval-Augmented Generation (RAG) Architecture
+
+#### 4.1 RAG Overview
+
+The system uses Retrieval-Augmented Generation (RAG) to generate answers based on the content of uploaded documents.
+
+Instead of relying only on the language model's internal knowledge, the system retrieves relevant document sections and provides them as context for answer generation.
+
+This approach helps produce more relevant and document-grounded responses.
+
+#### 4.2 Query Processing and Retrieval
+
+When a user submits a question, the React Frontend sends it to the FastAPI Backend.
+
+The RAG Orchestration module coordinates the following steps:
+
+1. The user's question is converted into an embedding.
+2. The Retrieval Service searches Qdrant for semantically relevant document chunks.
+3. Access permissions are checked to ensure that retrieved information belongs to documents the user is authorized to access.
+4. The most relevant chunks and their metadata are collected as context.
+
+#### 4.3 Answer Generation
+
+The retrieved chunks are combined with the user's question and sent to the LLM Request Service.
+
+The LLM Request Service communicates with the selected language model through OpenRouter.
+
+The language model generates an answer using the retrieved document content as context.
+
+The generated response is then returned to the backend and displayed in the frontend.
+
+#### 4.4 Source and Page References
+
+The system maintains metadata for each document chunk, including its document identifier, page number, and chunk identifier.
+
+The Citation and Source Mapping component uses this metadata to associate generated answers with their supporting document sections.
+
+As a result, users can view relevant source references and page numbers alongside generated answers.
+
+This improves transparency and allows users to verify the information provided by the system.
+### 5. Model Management and Version Compatibility
+
+#### 5.1 Model Registry
+
+The system uses a centralized Model Registry to maintain information about available language models.
+
+The registry stores model identifiers, providers, versions, capabilities, context window limits, costs, and availability information.
+
+This centralized approach makes model management easier and avoids hardcoding model configurations throughout the application.
+
+#### 5.2 Model Selection
+
+The Model Selection component selects an appropriate model based on predefined policies and system requirements.
+
+Selection criteria may include:
+
+- Model capabilities and supported tasks.
+- Context window size.
+- Response quality.
+- Usage cost.
+- Provider availability.
+
+The LLM Request Service sends requests to the selected model through OpenRouter.
+
+#### 5.3 Model Versioning and Compatibility
+
+Language models may change over time, and different versions may have different capabilities or response formats.
+
+The system maintains model version information and uses controlled update procedures to reduce compatibility risks.
+
+Before activating a new model version, its capabilities and compatibility with the existing application should be validated.
+
+#### 5.4 Fallback and Reliability
+
+If the selected model becomes unavailable or fails to process a request, the system can use a predefined fallback model when appropriate.
+
+Model updates should be monitored and tested to maintain consistent system behavior.
+
+The Model Registry and version compatibility mechanisms improve maintainability, reliability, and flexibility when integrating new language models.
+### 6. Security, Privacy, and Zero Data Retention (ZDR)
+
+#### 6.1 Authentication and Access Control
+
+The system uses Authentication and Role-Based Access Control (RBAC) to manage user access.
+
+Users must be authenticated before accessing protected resources.
+
+The backend verifies user permissions before allowing access to documents, search results, or generated responses.
+
+#### 6.2 Tenant Isolation
+
+The architecture supports tenant-based data isolation.
+
+A Tenant ID is associated with relevant records and operations across PostgreSQL, Qdrant, and Redis.
+
+This ensures that users can only access documents and information belonging to their authorized tenant.
+
+#### 6.3 Data Protection
+
+Original documents are stored in Object Storage, while document metadata and vector representations are maintained in their respective storage systems.
+
+Access to these resources is controlled by the backend.
+
+The system should use secure communication channels and appropriate access controls to protect data during storage and transmission.
+
+#### 6.4 Zero Data Retention (ZDR)
+
+The system considers Zero Data Retention (ZDR) policies when sending document content to external language model providers.
+
+The LLM Request Service applies ZDR policy filtering before forwarding requests through OpenRouter.
+
+When required, only providers and models that satisfy the configured data retention requirements should be selected.
+
+This approach helps reduce the risk of unnecessary retention of sensitive document content by external providers.
+
+#### 6.5 Privacy Considerations
+
+The architecture follows the principle of minimizing unnecessary data exposure.
+
+Only the information required for processing and answer generation should be shared with external services.
+
+Privacy requirements, access permissions, and provider data retention policies should be reviewed and enforced throughout the system lifecycle.
+### 7. Architectural Decisions and Design Considerations
+
+#### 7.1 Modular Monolith for the Initial Architecture
+
+A Modular Monolith based on FastAPI was selected for the initial system architecture.
+
+This approach keeps deployment and maintenance relatively simple while separating the main application responsibilities into independent modules.
+
+It also provides a clear foundation for future architectural evolution.
+
+#### 7.2 Asynchronous Document Processing
+
+RabbitMQ was selected as the message broker for asynchronous document processing.
+
+This decision separates resource-intensive processing tasks from user-facing API requests and allows processing workers to scale independently.
+
+#### 7.3 Model Management Decisions
+
+A centralized Model Registry was selected to manage available language models and their configurations.
+
+Controlled model versioning and compatibility validation were also considered necessary to reduce the risks associated with model updates.
+
+These decisions are documented in the following Architecture Decision Records (ADRs):
+
+- ADR-01: Model Registry and Selection
+- ADR-02: Model Versioning and Compatibility
+
+#### 7.4 Storage Technology Decisions
+
+Different storage technologies were selected according to their responsibilities:
+
+- PostgreSQL for structured data and document metadata.
+- S3/MinIO for original document storage.
+- Qdrant for vector embeddings and semantic retrieval.
+- Redis for caching and temporary data.
+
+This separation allows each storage component to serve its intended purpose.
+
+#### 7.5 Future Scalability
+
+The architecture provides a migration path from a Modular Monolith to a Service-Oriented Architecture.
+
+Independent services, scalable worker pools, database replication, and distributed storage components can be introduced as system requirements grow.
+
+These design considerations aim to balance implementation simplicity, performance, maintainability, and future scalability.
+### 8. Conclusion
+
+This report presented the proposed software architecture for the AI Document Intelligence system.
+
+The architecture combines document processing, asynchronous task execution, vector-based retrieval, and Large Language Models to provide intelligent document understanding and question answering.
+
+The use of a Modular Monolith for the initial architecture provides a manageable foundation, while the proposed migration toward a Service-Oriented Architecture supports future growth.
+
+The design also considers important requirements such as source and page references, model version compatibility, tenant isolation, security, and Zero Data Retention policies.
+
+Overall, the proposed architecture aims to provide a scalable, maintainable, and privacy-aware foundation for an intelligent document processing system.
