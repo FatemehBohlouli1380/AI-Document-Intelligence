@@ -22,10 +22,9 @@ The following assumptions are used for the initial estimation:
 | Daily LLM requests | 10,000 | 100,000 | 1,000,000 |
 | Average input tokens/request | 4,000 | 4,000 | 4,000 |
 | Average output tokens/request | 700 | 700 | 700 |
-| Cache hit rate | 30% | 35% | 40% |
+| Exact/Semantic response cache hit rate | 30% | 35% | 40%
 
-The workload assumes 30 operating days per month. Cache hits are assumed to avoid a new LLM generation request.
-
+The workload assumes 30 operating days per month. The exact/semantic response cache hit rate represents the percentage of requests served from the application-level response cache without sending a new generation request to the LLM. Therefore, cache hits reduce both input and output token consumption. Provider-side prompt caching is treated separately and is not included in the current cost reduction calculations.
 ## 3. LLM Token Consumption
 
 Monthly token consumption is estimated using the following formulas:
@@ -33,8 +32,8 @@ Monthly token consumption is estimated using the following formulas:
 - Monthly Requests = DAU × Requests per User per Day × 30
 - Monthly Input Tokens = Monthly Requests × Average Input Tokens
 - Monthly Output Tokens = Monthly Requests × Average Output Tokens
-- Billable Tokens = Monthly Tokens × (1 − Cache Hit Rate)
-
+- Billable Input Tokens = Monthly Input Tokens × (1 − Exact/Semantic Cache Hit Rate)
+- Billable Output Tokens = Monthly Output Tokens × (1 − Exact/Semantic Cache Hit Rate)
 | Metric | K10 | K100 | M1 |
 |---|---:|---:|---:|
 | Monthly requests | 300,000 | 3,000,000 | 30,000,000 |
@@ -77,8 +76,7 @@ Estimated monthly LLM cost:
 | Output token cost | $220.50 | $2,047.50 | $18,900 |
 | Estimated monthly LLM cost | $640.50 | $5,947.50 | $54,900 |
 
-The calculation assumes that the cache hit rate reduces the number of requests requiring new LLM generation. It does not include additional provider-specific prompt caching discounts.
-
+The calculation assumes that exact/semantic response cache hits eliminate the corresponding LLM generation requests, reducing both billable input and output tokens. Provider-side prompt caching discounts are not included in these estimates. Actual costs may be lower when providers offer prompt caching discounts or when more efficient models are selected.
 ## 6. Estimated Monthly Infrastructure Cost
 
 The following infrastructure estimates cover application hosting, databases, storage, message queues, monitoring, and supporting services.
@@ -108,7 +106,7 @@ The estimates show that LLM usage becomes a major operating expense as the platf
 The platform applies the following strategies to control operating costs:
 
 1. Route simple tasks to lower-cost models.
-2. Use semantic and exact caching to reduce repeated LLM requests.
+2. Use exact and semantic response caching to avoid repeated LLM generation requests, and apply provider-side prompt caching where supported to reduce input token costs.
 3. Apply per-user and per-tenant token quotas.
 4. Scale document-processing workers independently from interactive services.
 5. Use database replicas and partitioning as data volume increases.
