@@ -92,6 +92,7 @@ Scalability is improved through multiple infrastructure strategies:
 - Independent services can scale according to their resource requirements.
 
 This gradual migration reduces operational complexity at the initial scale while providing a path toward higher availability, performance, and scalability at M1.
+The transition from K10 to M1 is incremental rather than a complete architectural replacement. Services are extracted from the Modular Monolith based on scalability requirements, operational complexity, and independent deployment needs. This approach avoids introducing unnecessary distributed-system complexity before it is justified by the workload.
 
 #### 2.5 Component Interaction
 
@@ -100,6 +101,116 @@ Users interact with the system through the React Frontend. Requests are sent to 
 Document-related requests are handled by Document Management, while questions about uploaded documents are coordinated by RAG Orchestration.
 
 The backend communicates with the appropriate storage components and external language model provider to process requests and return results to users.
+#### 2.6 Architectural Quality Attributes
+
+The architecture is designed to satisfy several key quality attributes:
+
+- **Scalability:** The system supports horizontal scaling of backend services and document processing workers as the workload increases from K10 to M1.
+- **Availability:** Critical application components use appropriate redundancy, health monitoring, retry mechanisms, and fallback strategies to reduce service interruptions.
+- **Performance:** Interactive question-answering requests are designed to provide low response latency, while resource-intensive document processing is performed asynchronously.
+- **Security and Privacy:** Authentication, role-based access control, tenant isolation, and provider privacy policies protect user documents and generated responses.
+- **Maintainability:** Modular boundaries, centralized model configuration, and documented architectural decisions make the system easier to maintain and evolve.
+- **Cost Efficiency:** Model routing, caching, token quotas, and budget monitoring help control LLM usage costs.
+#### 2.7 Non-Functional Requirements (NFRs)
+
+The following non-functional requirements define the target performance, availability, scalability, and privacy characteristics of the system.
+
+| Quality Attribute | Requirement | Target |
+|---|---|---|
+| Time to First Token (TTFT) | P95 latency | ≤ 3 seconds |
+| Time to First Token (TTFT) | P99 latency | ≤ 6 seconds |
+| End-to-End Response Latency | P95 latency | ≤ 15 seconds |
+| End-to-End Response Latency | P99 latency | ≤ 30 seconds |
+| Retrieval Performance | P95 latency | &lt; 500 ms |
+| Availability | K10 deployment | 99.9% SLA |
+| Availability | M1 deployment | 99.95% SLA |
+| Exact/Semantic Cache Hit Rate | K10 target | ≥ 30% |
+| Exact/Semantic Cache Hit Rate | M1 target | ≥ 40% |
+
+**Security and Privacy Requirements:**
+
+- All communication between system components and external providers must use encrypted connections.
+- Stored documents and sensitive metadata must be protected through appropriate encryption and access-control mechanisms.
+- Tenant isolation must be enforced across document storage, metadata, vector retrieval, and caching.
+- Provider selection must respect configured Zero Data Retention (ZDR) and geographic restrictions.
+- User documents and generated responses must only be accessible to authorized users.
+
+**Scalability and Resource Management:**
+
+- Backend services and document-processing workers must support horizontal scaling.
+- Queue capacity and worker concurrency must be monitored to prevent uncontrolled resource consumption.
+- LLM usage must be controlled through token quotas, model routing, caching, and budget monitoring.
+
+These targets are architectural objectives and should be validated through performance testing and operational monitoring before being treated as achieved production guarantees.
+#### 2.8 LLM Budget and Cost Constraints
+
+The system uses a centralized cost-management strategy to control language model usage and prevent unexpected expenses.
+
+The monthly LLM budget is managed through configurable limits at three levels:
+
+- **Per-user limits:** Daily and monthly token quotas restrict excessive individual usage.
+- **Tenant-level limits:** Each tenant can have configurable usage limits based on its subscription or allocation.
+- **Global system budget:** A configurable monthly spending threshold is monitored to control total LLM expenses.
+
+The initial capacity model provides the following illustrative monthly LLM cost estimates:
+
+| Deployment Scale | Estimated Monthly LLM Cost |
+|---|---:|
+| K10 (10,000 users) | $640.50 |
+| K100 (100,000 users) | $5,947.50 |
+| M1 (1,000,000 users) | $54,900 |
+
+These estimates are based on the assumed workload, token consumption, cache hit rates, and illustrative model pricing. They are forecasts rather than approved budget limits or guaranteed provider prices.
+
+The system monitors token consumption and estimated spending through the LLM Request Management component. Configurable warning thresholds and enforcement policies help prevent budget overruns.
+
+Cost optimization is supported through model routing, exact and semantic response caching, token quotas, and provider selection based on price, capability, and availability.
+#### 2.9 Capacity Planning and Load Management
+
+The system uses capacity planning to estimate infrastructure requirements at different growth stages.
+
+The initial deployment targets approximately 10,000 registered users. As adoption increases, the architecture evolves to support 100,000 and eventually 1,000,000 registered users.
+
+Capacity planning considers the following workload characteristics:
+
+- Daily Active Users (DAU).
+- Average requests per active user.
+- Peak concurrent requests.
+- Input and output token consumption.
+- Database operations per second.
+- Document-processing queue throughput.
+- Cache hit rate.
+- Background worker concurrency.
+
+The capacity estimates are illustrative planning assumptions and should be validated through load testing and production monitoring.
+
+**Load Management Strategy:**
+
+- Interactive requests receive priority over non-urgent background processing.
+- API rate limiting controls incoming request rates.
+- RabbitMQ queues absorb temporary workload spikes.
+- Worker pools scale horizontally according to queue depth and processing demand.
+- Database, cache, and vector database resources are monitored independently.
+- Admission control and backpressure prevent the system from accepting more work than available resources can safely process.
+
+These mechanisms help maintain predictable response times and system stability as workload increases.
+#### 2.10 Monitoring and Observability
+
+The system requires centralized monitoring and observability to detect failures, identify performance bottlenecks, and maintain service reliability.
+
+The monitoring strategy covers the following areas:
+
+- **Application Performance:** Monitor API response times, TTFT, P95/P99 latency, and request error rates.
+- **LLM Usage and Cost:** Track token consumption, model selection, provider costs, quota usage, and monthly budget utilization.
+- **Background Processing:** Monitor RabbitMQ queue depth, job processing time, worker utilization, retry counts, and failed jobs.
+- **Infrastructure Health:** Monitor CPU, memory, database performance, Redis availability, and Qdrant resource utilization.
+- **Availability and Failover:** Track provider errors, HTTP 429 and 402 responses, circuit breaker states, and fallback frequency.
+
+Centralized logs, metrics, and distributed tracing help correlate requests across backend components and external LLM providers.
+
+Alerts should be configured for critical conditions, including sustained latency increases, provider failures, queue backlogs, abnormal token consumption, and approaching budget limits.
+
+Monitoring data should support capacity planning, troubleshooting, and continuous improvement as the system evolves from K10 to M1.
 ### 3. Document Upload and Processing Pipeline
 
 #### 3.1 Document Upload
@@ -119,6 +230,7 @@ To avoid keeping users waiting, the system uses an asynchronous processing pipel
 After storing the document, the backend publishes a processing job to RabbitMQ and immediately returns an acknowledgment to the frontend.
 
 Document Processing Workers consume these jobs and process documents independently of the main API request.
+Each processing job contains the document identifier and the information required by workers to retrieve the original file and update its processing status. The actual document content is not transferred through RabbitMQ; workers retrieve the file directly from Object Storage using its storage reference.
 
 #### 3.3 Text Extraction and OCR
 
@@ -147,6 +259,34 @@ During processing, the system updates the document status in PostgreSQL.
 The frontend can periodically check the processing status and inform the user when the document becomes available for search and question answering.
 
 The original document remains in Object Storage, while its extracted content and vector representations are used by the retrieval system.
+If a processing task fails, the system records the failure status and relevant error information in PostgreSQL. Retry mechanisms can be used for temporary failures, while repeatedly failing jobs can be moved to a dead-letter queue for further investigation. Users are informed when document processing cannot be completed successfully.
+#### 3.6 Interactive and Background Processing Separation
+
+The system separates workloads into two main categories to improve resource utilization and user experience.
+
+**Interactive Workloads:**
+
+Interactive workloads include user actions that require a timely response, such as:
+
+- Asking questions about uploaded documents.
+- Retrieving relevant document chunks.
+- Generating answers through an LLM.
+- Streaming generated responses to the frontend.
+
+These requests are handled through the API and RAG services, with priority given to low latency and responsive user interaction.
+
+**Background and Batch Workloads:**
+
+Background workloads include resource-intensive operations that do not require an immediate response, such as:
+
+- Document text extraction and OCR.
+- Text cleaning and chunking.
+- Embedding generation.
+- Bulk document ingestion and reprocessing.
+
+These tasks are submitted to RabbitMQ and processed by independent worker pools.
+
+Separating interactive and background workloads prevents long-running document processing tasks from unnecessarily delaying user-facing requests. Worker concurrency and queue capacity can be managed independently according to system load.
 ### 4. Retrieval-Augmented Generation (RAG) Architecture
 
 #### 4.1 RAG Overview
@@ -167,6 +307,9 @@ The RAG Orchestration module coordinates the following steps:
 2. The Retrieval Service searches Qdrant for semantically relevant document chunks.
 3. Access permissions are checked to ensure that retrieved information belongs to documents the user is authorized to access.
 4. The most relevant chunks and their metadata are collected as context.
+5. Retrieval queries must include the appropriate tenant and document access filters to prevent unauthorized information from being retrieved. These filters are applied during vector search in Qdrant, ensuring that users can only retrieve content from documents they are permitted to access.
+
+If no sufficiently relevant chunks are found, the system should avoid generating unsupported document-based answers and inform the user that the available documents do not contain sufficient information to answer the question.
 
 #### 4.3 Answer Generation
 
@@ -177,7 +320,17 @@ The LLM Request Service communicates with the selected language model through Op
 The language model generates an answer using the retrieved document content as context.
 
 The generated response is then returned to the backend and displayed in the frontend.
+Before initiating a new LLM generation request, the RAG Orchestration module checks the application-level cache for an existing response. Exact caching is used for identical queries, while semantic caching can identify sufficiently similar questions under the same tenant and document-access scope.
 
+When a valid cache entry is found, the system can return the cached answer and its associated source references without sending another request to the LLM. Cache entries must respect tenant isolation and access permissions to prevent information leakage between users or tenants.
+For interactive question-answering requests, the system supports response streaming. Instead of waiting for the entire answer to be generated, the LLM Request Service forwards generated tokens incrementally through the backend to the React Frontend.
+
+This approach allows users to see the beginning of an answer earlier and improves perceived responsiveness. The system also monitors Time to First Token (TTFT) and overall response latency to evaluate streaming performance.
+Before sending the retrieved context to the language model, the RAG Orchestration module selects and organizes the most relevant chunks according to their relevance scores and the model's context window.
+
+The system limits the amount of retrieved content to avoid exceeding the selected model's context capacity. When necessary, less relevant chunks are excluded while preserving the most useful information for answer generation.
+
+This strategy helps control token consumption, reduce response latency, and improve the relevance of generated answers.
 #### 4.4 Source and Page References
 
 The system maintains metadata for each document chunk, including its document identifier, page number, and chunk identifier.
