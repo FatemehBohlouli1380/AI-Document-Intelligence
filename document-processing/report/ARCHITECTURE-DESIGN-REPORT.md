@@ -70,13 +70,28 @@ Each storage component has a specific responsibility, helping the system manage 
 
 #### 2.4 Scalability Strategy
 
-The architecture supports gradual growth from K10 to M1.
+The architecture supports gradual growth from approximately 10,000 users (K10) to 1 million users (M1).
 
-At the initial scale, the Modular Monolith approach reduces deployment and operational complexity while maintaining clear boundaries between application modules.
+**K10 Architecture:**
 
-At the larger scale, components such as Authentication, Document Management, Processing Orchestration, Retrieval and RAG, and LLM Request Management can be separated into independent services.
+At the initial scale, the system follows a Modular Monolith architecture based on FastAPI. A Load Balancer distributes incoming requests to the backend. The main responsibilities, including Authentication, Document Management, Processing, RAG, and LLM Request Management, are organized into separate internal modules.
 
-This migration allows different services and worker pools to scale independently according to their workloads.
+Document processing is handled by independent workers through RabbitMQ. PostgreSQL, Redis, Qdrant, and Object Storage provide the required data storage and caching capabilities.
+
+**M1 Architecture:**
+
+At the larger scale, the system gradually evolves into a Service-Oriented Architecture. An API Gateway handles request routing and rate limiting. Main modules can be extracted into independent services, including Authentication, Document Management, Processing Orchestration, Retrieval and RAG, and LLM Request Management.
+
+Scalability is improved through multiple infrastructure strategies:
+
+- Worker pools can scale horizontally based on processing workload and queue depth.
+- PostgreSQL can use read replicas and partitioning.
+- Redis can be deployed as a Redis Cluster.
+- Qdrant can use sharding and replication.
+- RabbitMQ can be deployed in a clustered configuration with quorum queues.
+- Independent services can scale according to their resource requirements.
+
+This gradual migration reduces operational complexity at the initial scale while providing a path toward higher availability, performance, and scalability at M1.
 
 #### 2.5 Component Interaction
 
