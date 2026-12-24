@@ -349,7 +349,7 @@ The system uses a centralized Model Registry to maintain information about avail
 The registry stores model identifiers, providers, versions, capabilities, context window limits, costs, and availability information.
 
 This centralized approach makes model management easier and avoids hardcoding model configurations throughout the application.
-
+The Model Registry also maintains operational metadata for approved models, including evaluation status, activation status, and the date of the latest compatibility review. Model performance and provider reliability are monitored over time to support informed routing decisions and controlled model updates.
 #### 5.2 Model Selection
 
 The Model Selection component selects an appropriate model based on predefined policies and system requirements.
@@ -363,7 +363,7 @@ Selection criteria may include:
 - Provider availability.
 
 The LLM Request Service sends requests to the selected model through OpenRouter.
-
+Model selection follows a configurable routing policy that balances response quality, estimated token cost, latency, and provider availability. Privacy and geographic eligibility requirements are treated as mandatory constraints rather than optional optimization criteria. Among eligible models, the system selects the most appropriate option according to the request complexity and configured routing priorities.
 #### 5.3 Model Versioning and Compatibility
 
 Language models may change over time, and different versions may have different capabilities or response formats.
@@ -375,7 +375,7 @@ Before activating a new model version, its capabilities and compatibility with t
 #### 5.4 Fallback and Reliability
 
 If the selected model becomes unavailable or fails to process a request, the system can use a predefined fallback model when appropriate.
-
+The fallback model must satisfy the application's minimum capability, context window, output schema, and tool-calling requirements. It must also comply with the applicable privacy, Zero Data Retention (ZDR), and geographic processing policies. This ensures that switching to a fallback model does not introduce compatibility or data protection risks.
 Model updates should be monitored and tested to maintain consistent system behavior.
 
 The Model Registry and version compatibility mechanisms improve maintainability, reliability, and flexibility when integrating new language models.
@@ -451,7 +451,12 @@ Original documents are stored in Object Storage, while document metadata and vec
 Access to these resources is controlled by the backend.
 
 The system should use secure communication channels and appropriate access controls to protect data during storage and transmission.
+Data protection is enforced through encryption at rest and encryption in transit. Communication between the frontend, backend, databases, storage services, and external providers must use secure protocols such as HTTPS/TLS where applicable.
 
+Stored documents, database records, and cached sensitive information should be protected using appropriate encryption mechanisms. Access credentials, API keys, and provider secrets must be stored securely and must not be exposed in application code, logs, or client-side components.
+Uploaded documents must undergo security validation before entering the processing pipeline. The system should validate file types, enforce file size limits, and apply appropriate malware scanning where supported.
+
+Document processing workers should operate with restricted permissions and should not execute embedded scripts or active content from uploaded files. Extracted document content must also be treated as untrusted input when constructing prompts for language models to reduce the risk of prompt injection and unauthorized tool execution.
 #### 6.4 Zero Data Retention (ZDR)
 
 The system considers Zero Data Retention (ZDR) policies when sending document content to external language model providers.
@@ -462,6 +467,7 @@ When required, only providers and models that satisfy the configured data retent
 
 This approach helps reduce the risk of unnecessary retention of sensitive document content by external providers.
 
+Provider ZDR capabilities, data retention terms, and geographic processing restrictions must be verified before a provider is considered eligible. These policies should be reviewed periodically because provider terms and capabilities may change. If no eligible provider satisfies the required privacy constraints, the system should reject the request rather than route sensitive content to a non-compliant provider.
 #### 6.5 Privacy Considerations
 
 The architecture follows the principle of minimizing unnecessary data exposure.
@@ -469,6 +475,10 @@ The architecture follows the principle of minimizing unnecessary data exposure.
 Only the information required for processing and answer generation should be shared with external services.
 
 Privacy requirements, access permissions, and provider data retention policies should be reviewed and enforced throughout the system lifecycle.
+The system should also define document retention and deletion policies. When a user or authorized administrator requests document deletion, the system must remove the original file and its associated metadata, extracted content, vector embeddings, and relevant cache entries according to the applicable retention policy.
+
+Deletion operations should be coordinated across Object Storage, PostgreSQL, Qdrant, and Redis to prevent outdated or unauthorized document information from remaining accessible.
+The system should maintain an auditable record of document deletion requests and their processing status. Deletion workflows should include verification steps to confirm that the original files, metadata, extracted content, vector embeddings, and relevant cache entries have been removed successfully. If deletion from any storage component fails, the system should retry the operation and report the failure for administrative review.
 ### 7. Architectural Decisions and Design Considerations
 
 #### 7.1 Modular Monolith for the Initial Architecture
@@ -496,6 +506,27 @@ These decisions are documented in the following Architecture Decision Records (A
 - ADR-01: Model Registry and Selection
 - ADR-02: Model Versioning and Compatibility
 
+#### 7.3.1 Cost Management Decisions
+
+Cost-based model routing and token quota enforcement were selected to control LLM usage costs and prevent uncontrolled resource consumption.
+
+The system considers model pricing, request complexity, provider availability, and configured budget limits when selecting language models.
+
+These decisions are documented in the following ADRs:
+
+- ADR-03: Cost-Based Model Routing
+- ADR-04: Token Quota and Budget Enforcement
+
+#### 7.3.2 Availability and Reliability Decisions
+
+A two-layer provider failover strategy was selected to improve the availability of LLM services.
+
+The architecture combines provider-level fallback mechanisms with application-level circuit breakers, retry policies, and backpressure to handle provider failures and traffic spikes.
+
+These decisions are documented in the following ADRs:
+
+- ADR-05: Provider Failover and Circuit Breaker
+- ADR-06: Backpressure and Traffic Management
 #### 7.4 Storage Technology Decisions
 
 Different storage technologies were selected according to their responsibilities:
@@ -526,6 +557,7 @@ The design also considers important requirements such as source and page referen
 
 Overall, the proposed architecture aims to provide a scalable, maintainable, and privacy-aware foundation for an intelligent document processing system.
 
+The architecture also incorporates cost governance, provider availability management, and capacity planning to support predictable operation at different growth stages. Model routing, token quotas, caching, failover mechanisms, and backpressure policies help balance performance, reliability, and operational costs. The capacity and cost estimates provide an initial basis for evaluating infrastructure requirements as the system scales from K10 to M1.
 ### Appendix A. Related Architecture Artifacts
 
 The following artifacts provide additional details about the proposed system architecture:
