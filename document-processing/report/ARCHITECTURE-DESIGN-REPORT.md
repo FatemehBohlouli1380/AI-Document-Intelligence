@@ -310,3 +310,20 @@ The use of a Modular Monolith for the initial architecture provides a manageable
 The design also considers important requirements such as source and page references, model version compatibility, tenant isolation, security, and Zero Data Retention policies.
 
 Overall, the proposed architecture aims to provide a scalable, maintainable, and privacy-aware foundation for an intelligent document processing system.
+### Appendix A. Related Architecture Artifacts
+
+The following artifacts provide additional details about the proposed system architecture:
+
+#### Component Diagrams
+
+- [Document Processing Architecture](../diagrams/01-document-processing-architecture.md)
+- [RAG and Model Management Architecture](../diagrams/02-rag-model-management.md)
+
+#### Sequence Diagram
+
+- [Async Batch Pipeline Sequence](../diagrams/03-async-batch-pipeline-sequence.md)
+
+#### Architecture Decision Records
+
+- [ADR-01: Model Registry and Selection](ADR-01-model-registry-and-selection.md)
+- [ADR-02: Model Versioning and Compatibility](ADR-02-model-versioning-and-compatibility.md)
