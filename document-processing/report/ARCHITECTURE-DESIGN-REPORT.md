@@ -226,6 +226,53 @@ If the selected model becomes unavailable or fails to process a request, the sys
 Model updates should be monitored and tested to maintain consistent system behavior.
 
 The Model Registry and version compatibility mechanisms improve maintainability, reliability, and flexibility when integrating new language models.
+#### 5.5 JSON and Tool-Calling Schema Compatibility
+
+Different language models and providers may generate different JSON structures or tool-calling formats, even when they receive similar prompts. This issue is known as schema drift and can cause integration errors when switching models or providers.
+
+To reduce this risk, the system uses the following controls:
+
+- **Canonical Output Schema:** The application defines a standard internal JSON schema for structured LLM responses.
+- **Schema Validation:** Every structured response is validated against the expected schema before being processed.
+- **Tool-Calling Validation:** Tool names, required parameters, argument types, and permission rules are checked before executing any tool.
+- **Response Normalization:** Provider-specific response formats are converted into the application's standard internal representation.
+- **Controlled Error Handling:** Invalid responses may trigger a limited retry or a safe fallback model. Responses that remain invalid are rejected and logged.
+
+These mechanisms reduce compatibility risks and prevent provider-specific output changes from directly affecting application components.
+#### 5.6 Model Evaluation Before Replacement
+
+Before replacing an existing language model or activating a new model version, the candidate model must be evaluated to ensure that it meets the system's functional and non-functional requirements.
+
+The evaluation process includes:
+
+- **Answer Quality:** Evaluate response accuracy, relevance, groundedness, and citation correctness using a fixed evaluation dataset.
+- **Schema Compatibility:** Test JSON output validity, required fields, and tool-calling correctness.
+- **Performance:** Measure response latency, Time to First Token (TTFT), and request failure rate.
+- **Cost Efficiency:** Compare input and output token consumption and estimated request costs.
+- **Safety and Privacy:** Verify that the candidate model complies with the system's safety policies, data handling requirements, and applicable privacy restrictions.
+
+The candidate model's results should be compared with the currently active model (baseline). A new model should only be activated if it meets the predefined acceptance criteria.
+
+A staged rollout, such as a limited canary deployment, can reduce the risk of introducing compatibility or performance problems. If monitoring reveals significant quality degradation, increased errors, or unexpected costs, the system should support rollback to the previously approved model.
+
+This controlled evaluation process helps maintain response quality, compatibility, reliability, and predictable operating costs during model updates.
+#### 5.7 Zero Data Retention and Geographic Restrictions
+
+Model selection must consider data privacy, retention policies, and geographic processing requirements in addition to cost and performance.
+
+The system uses privacy policies to determine which models and providers are eligible to process each request.
+
+The following controls are applied:
+
+- **Zero Data Retention (ZDR):** For requests containing sensitive documents, the system should prefer providers whose Zero Data Retention eligibility and terms have been verified.
+- **Provider Eligibility:** The Model Registry stores relevant privacy and data-retention information for each approved provider and model.
+- **Geographic Restrictions:** Provider and model selection must respect the data residency requirements of each tenant. Requests must only be routed to providers and processing regions permitted by the applicable policy.
+- **Policy Enforcement:** Before sending a request to OpenRouter, the LLM Request Service checks whether the selected provider and model satisfy the required privacy and geographic restrictions.
+- **Policy Updates:** Provider retention terms, ZDR eligibility, and supported processing regions must be reviewed periodically because these conditions may change.
+
+If no eligible provider or model is available, the system should reject the request safely rather than route sensitive data through an unapproved provider.
+
+These controls help protect document confidentiality and ensure that model selection follows the system's privacy and data residency requirements.
 ### 6. Security, Privacy, and Zero Data Retention (ZDR)
 
 #### 6.1 Authentication and Access Control
