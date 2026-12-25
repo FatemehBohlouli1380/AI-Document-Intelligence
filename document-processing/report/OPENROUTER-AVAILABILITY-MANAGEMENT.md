@@ -1,124 +1,131 @@
-# OpenRouter Availability Management Strategy
+# راهبرد مدیریت دسترس‌پذیری OpenRouter
 
-## 1. Introduction
+## ۱. مقدمه
 
-The AI Document Intelligence platform depends on OpenRouter to access external Large Language Models. Provider failures, rate limits, network errors, and insufficient credits can affect response availability.
+سامانه هوشمند پردازش اسناد (AI Document Intelligence) برای دسترسی به مدل‌های زبانی بزرگ خارجی، به OpenRouter وابسته است. بروز اختلال در ارائه‌دهندگان، محدودیت نرخ درخواست‌ها (Rate Limits)، خطاهای شبکه و ناکافی بودن اعتبار حساب می‌توانند بر دسترس‌پذیری پاسخ‌گویی سامانه تأثیر بگذارند.
 
-This strategy defines mechanisms to maintain service reliability and provide controlled recovery from failures.
+این راهبرد، سازوکارهایی را برای حفظ قابلیت اطمینان سامانه و فراهم‌کردن امکان بازیابی کنترل‌شده پس از بروز خطا تعریف می‌کند.
 
-## 2. Two-Layer Failover Strategy
+## ۲. راهبرد انتقال به مسیر جایگزین در دو سطح
 
-The platform uses two layers of failover.
+سامانه از دو سطح برای انتقال به مسیر جایگزین (Failover) استفاده می‌کند.
 
-### Layer 1: OpenRouter Model Fallback
+### سطح اول: استفاده از مدل جایگزین در OpenRouter
 
-OpenRouter supports model fallback through the `models` array in supported request configurations.
+OpenRouter در پیکربندی‌های پشتیبانی‌شده درخواست‌ها، از طریق آرایه `models` امکان استفاده از مدل جایگزین را فراهم می‌کند.
 
-The platform can specify multiple eligible models in priority order. If a selected model is unavailable or returns an eligible error, OpenRouter can attempt another model.
+سامانه می‌تواند چندین مدل واجد شرایط را به‌ترتیب اولویت مشخص کند. اگر مدل انتخاب‌شده در دسترس نباشد یا خطایی رخ دهد که امکان استفاده از مسیر جایگزین را فراهم کند، OpenRouter می‌تواند مدل دیگری را امتحان کند.
 
-The configured fallback models must satisfy the platform's cost, capability, and privacy requirements.
+مدل‌های جایگزین پیکربندی‌شده باید الزامات سامانه از نظر هزینه، قابلیت‌ها و حریم خصوصی را برآورده کنند.
 
-### Layer 2: Application-Level Failover
+### سطح دوم: انتقال به مسیر جایگزین در سطح برنامه کاربردی
 
-The LLM Request Management Service implements additional reliability mechanisms:
+سرویس مدیریت درخواست‌های LLM، سازوکارهای تکمیلی زیر را برای افزایش قابلیت اطمینان پیاده‌سازی می‌کند:
 
-- **Circuit Breaker:** Temporarily stops requests to providers that repeatedly fail.
-- **Exponential Backoff:** Increases the delay between retry attempts.
-- **Fallback Selection:** Selects another approved model or provider when the primary option is unavailable.
-- **Timeout Management:** Prevents requests from waiting indefinitely.
+- **مدارشکن (Circuit Breaker):** ارسال درخواست به ارائه‌دهندگانی را که به‌طور مکرر دچار خطا می‌شوند، به‌صورت موقت متوقف می‌کند.
+- **تأخیر تصاعدی (Exponential Backoff):** فاصله زمانی میان تلاش‌های مجدد را به‌تدریج افزایش می‌دهد.
+- **انتخاب مسیر جایگزین (Fallback Selection):** در صورت در دسترس نبودن گزینه اصلی، مدل یا ارائه‌دهنده تأییدشده دیگری را انتخاب می‌کند.
+- **مدیریت مهلت زمانی (Timeout Management):** از انتظار نامحدود درخواست‌ها جلوگیری می‌کند.
 
-The application-level layer provides control beyond OpenRouter's model fallback mechanism.
+این لایه، کنترل بیشتری فراتر از سازوکار جایگزینی مدل در OpenRouter فراهم می‌کند.
 
-## 3. Handling HTTP Errors
+## ۳. مدیریت خطاهای HTTP
 
-The system handles common OpenRouter errors through different recovery policies.
+سامانه، خطاهای رایج OpenRouter را با استفاده از سیاست‌های بازیابی متفاوت مدیریت می‌کند.
 
-### HTTP 429 – Rate Limit
+### HTTP 429 – محدودیت نرخ درخواست (Rate Limit)
 
-A 429 response indicates that a request has exceeded a rate limit.
+پاسخ 429 نشان می‌دهد که یک درخواست از محدودیت نرخ تعیین‌شده فراتر رفته است.
 
-The system:
+سامانه اقدامات زیر را انجام می‌دهد:
 
-1. Checks the `Retry-After` header when available.
-2. Applies exponential backoff with randomized delay.
-3. Limits the number of retry attempts.
-4. Uses an eligible alternative model when appropriate.
-5. Applies backpressure if the service continues receiving excessive requests.
+۱. در صورت وجود، سربرگ `Retry-After` را بررسی می‌کند.
 
-### HTTP 402 – Payment Required
+۲. تأخیر تصاعدی (Exponential Backoff) را همراه با تأخیر تصادفی اعمال می‌کند.
 
-A 402 response can indicate insufficient credits or a payment-related restriction.
+۳. تعداد تلاش‌های مجدد را محدود می‌کند.
 
-The system:
+۴. در صورت مناسب بودن شرایط، از یک مدل جایگزین واجد شرایط استفاده می‌کند.
 
-1. Stops repeated retries that cannot resolve the payment problem.
-2. Records the error and notifies administrators.
-3. Checks whether an approved alternative funding configuration is available.
-4. Uses an eligible alternative route only if its billing and privacy policies permit it.
+۵. اگر سامانه همچنان با حجم بیش از حد درخواست‌ها مواجه باشد، سازوکار کنترل فشار (Backpressure) را اعمال می‌کند.
 
-HTTP 402 must not be treated as an ordinary transient provider failure.
+### HTTP 402 – نیاز به پرداخت (Payment Required)
 
-## 4. Backpressure and Request Control
+پاسخ 402 می‌تواند نشان‌دهنده ناکافی بودن اعتبار حساب یا وجود محدودیت مرتبط با پرداخت باشد.
 
-During traffic spikes or provider degradation, the platform applies backpressure to protect its services.
+سامانه اقدامات زیر را انجام می‌دهد:
 
-The mechanisms include:
+۱. تلاش‌های مجددی را که قادر به رفع مشکل پرداخت نیستند، متوقف می‌کند.
 
-- Request rate limiting at the API Gateway.
-- Bounded queues for asynchronous processing.
-- Queue depth monitoring.
-- Admission control for expensive LLM requests.
-- Controlled worker concurrency.
-- Temporary rejection or delayed processing of non-critical requests.
+۲. خطا را ثبت کرده و به مدیران سامانه اطلاع می‌دهد.
 
-These mechanisms prevent overload from spreading across the platform.
+۳. بررسی می‌کند که آیا پیکربندی جایگزین و تأییدشده‌ای برای تأمین اعتبار در دسترس است یا خیر.
 
-## 5. Circuit Breaker and Recovery
+۴. تنها در صورتی از مسیر جایگزین واجد شرایط استفاده می‌کند که سیاست‌های پرداخت و حریم خصوصی آن اجازه این کار را بدهند.
 
-The Circuit Breaker monitors provider failures.
+خطای HTTP 402 نباید مانند یک خطای موقت و معمول ارائه‌دهنده (Transient Provider Failure) در نظر گرفته شود.
 
-It uses three states:
+## ۴. کنترل فشار و مدیریت درخواست‌ها
 
-- **Closed:** Requests are allowed normally.
-- **Open:** Requests to the failing provider are temporarily blocked.
-- **Half-Open:** A limited number of test requests are allowed to determine whether the provider has recovered.
+در زمان افزایش ناگهانی ترافیک یا کاهش عملکرد ارائه‌دهندگان، سامانه برای محافظت از سرویس‌های خود، سازوکار کنترل فشار (Backpressure) را اعمال می‌کند.
 
-After successful test requests, the Circuit Breaker returns to the Closed state.
+این سازوکارها شامل موارد زیر هستند:
 
-## 6. OpenRouter Credits and BYOK Strategy
+- محدودسازی نرخ درخواست‌ها در درگاه API (API Gateway).
+- استفاده از صف‌های با ظرفیت محدود برای پردازش ناهمگام.
+- پایش عمق صف (Queue Depth).
+- کنترل پذیرش درخواست‌ها (Admission Control) برای درخواست‌های پرهزینه LLM.
+- کنترل تعداد هم‌زمان کارگرهای پردازشی (Worker Concurrency).
+- رد موقت درخواست‌های غیرضروری یا به‌تعویق انداختن پردازش آن‌ها.
 
-The platform initially uses OpenRouter credits to simplify model access and centralized provider management.
+این سازوکارها از گسترش اضافه‌بار به سایر بخش‌های سامانه جلوگیری می‌کنند.
 
-As usage grows, the platform evaluates whether Bring Your Own Key (BYOK) is more appropriate.
+## ۵. مدارشکن و بازیابی
 
-The migration decision considers:
+مدارشکن (Circuit Breaker) خطاهای ارائه‌دهندگان را پایش می‌کند.
 
-- Monthly LLM spending.
-- BYOK provider pricing and discounts.
-- Expected request volume.
-- Operational complexity of managing provider credentials.
-- Reliability and privacy requirements.
+این سازوکار از سه وضعیت استفاده می‌کند:
 
-A migration threshold must be defined through quantitative cost analysis rather than an arbitrary user count.
+- **بسته (Closed):** درخواست‌ها به‌صورت عادی مجاز هستند.
+- **باز (Open):** ارسال درخواست به ارائه‌دهنده‌ای که دچار خطا شده است، به‌صورت موقت مسدود می‌شود.
+- **نیمه‌باز (Half-Open):** تعداد محدودی درخواست آزمایشی ارسال می‌شود تا مشخص شود آیا ارائه‌دهنده بازیابی شده است یا خیر.
 
-BYOK is introduced only when its expected financial and operational benefits justify the additional complexity.
+پس از موفقیت درخواست‌های آزمایشی، مدارشکن به وضعیت بسته (Closed) بازمی‌گردد.
 
-## 7. Monitoring and Alerts
+## ۶. راهبرد اعتبار OpenRouter و استفاده از BYOK
 
-The platform monitors:
+سامانه در مرحله اولیه از اعتبار حساب OpenRouter استفاده می‌کند تا دسترسی به مدل‌ها و مدیریت متمرکز ارائه‌دهندگان ساده‌تر شود.
 
-- Provider availability and error rates.
-- HTTP 429 and HTTP 402 frequency.
-- Retry and fallback rates.
-- Circuit Breaker state changes.
-- Request latency.
-- Queue depth and processing delays.
-- OpenRouter credit balance and usage.
+با افزایش میزان استفاده، سامانه بررسی می‌کند که آیا استفاده از روش «کلید خود را بیاورید» (Bring Your Own Key – BYOK) گزینه مناسب‌تری است یا خیر.
 
-Administrators receive alerts when reliability or budget thresholds are exceeded.
+تصمیم‌گیری برای مهاجرت، عوامل زیر را در نظر می‌گیرد:
 
-## 8. Conclusion
+- هزینه ماهانه استفاده از LLM.
+- قیمت‌گذاری و تخفیف‌های ارائه‌دهندگان در روش BYOK.
+- حجم مورد انتظار درخواست‌ها.
+- پیچیدگی عملیاتی مدیریت اعتبارنامه‌های ارائه‌دهندگان.
+- الزامات قابلیت اطمینان و حریم خصوصی.
 
-The availability strategy combines OpenRouter model fallback, application-level Circuit Breaker, exponential backoff, error-specific handling, and backpressure.
+آستانه مهاجرت باید بر اساس تحلیل کمی هزینه‌ها تعیین شود، نه بر اساس تعداد دلخواهی از کاربران.
 
-These mechanisms help maintain reliable LLM access while the platform evolves from K10 to M1.
+استفاده از BYOK تنها زمانی آغاز می‌شود که مزایای مالی و عملیاتی مورد انتظار، پیچیدگی اضافی ناشی از آن را توجیه کنند.
+
+## ۷. پایش و هشدارها
+
+سامانه موارد زیر را پایش می‌کند:
+
+- دسترس‌پذیری ارائه‌دهندگان و نرخ خطاهای آن‌ها.
+- تعداد دفعات وقوع خطاهای HTTP 429 و HTTP 402.
+- نرخ تلاش‌های مجدد و استفاده از مسیر جایگزین (Fallback).
+- تغییر وضعیت‌های مدارشکن (Circuit Breaker).
+- تأخیر پاسخ‌گویی درخواست‌ها.
+- عمق صف و تأخیر در پردازش وظایف.
+- موجودی اعتبار حساب OpenRouter و میزان مصرف آن.
+
+در صورت عبور از آستانه‌های تعیین‌شده برای قابلیت اطمینان یا بودجه، هشدارهای لازم به مدیران سامانه ارسال می‌شود.
+
+## ۸. نتیجه‌گیری
+
+راهبرد دسترس‌پذیری، استفاده از مدل جایگزین در OpenRouter، مدارشکن در سطح برنامه کاربردی، تأخیر تصاعدی، مدیریت خطا بر اساس نوع آن و کنترل فشار (Backpressure) را با یکدیگر ترکیب می‌کند.
+
+این سازوکارها به حفظ دسترسی قابل‌اعتماد به مدل‌های زبانی بزرگ (LLM) کمک می‌کنند؛ درحالی‌که سامانه از مقیاس K10 به M1 توسعه می‌یابد.
