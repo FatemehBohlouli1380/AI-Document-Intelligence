@@ -1,3 +1,3 @@
-# Report
+# گزارش‌ها
 
-This folder contains the technical documentation and reports for the Document Processing & Model Management component.
+این پوشه شامل مستندات فنی و گزارش‌های مربوط به مؤلفه پردازش اسناد و مدیریت مدل‌ها (Document Processing & Model Management) است.
