@@ -1,64 +1,65 @@
-# ADR-01: Model Registry and Model Selection
+# ADR-01: مخزن مدل و انتخاب مدل
 
-## Status
-Proposed
+## وضعیت (Status)
 
-## Context
+پیشنهادی (Proposed)
 
-The AI Document Intelligence system uses Large Language Models (LLMs) to generate answers based on retrieved document content.
+## زمینه (Context)
 
-Different language models may have different capabilities, costs, response times, and availability.
+سامانه هوشمند پردازش اسناد (AI Document Intelligence) از مدل‌های زبانی بزرگ (LLMs) برای تولید پاسخ بر اساس محتوای بازیابی‌شده از اسناد استفاده می‌کند.
 
-Therefore, the system needs a centralized mechanism to maintain model information and select an appropriate model for each request.
+مدل‌های زبانی مختلف ممکن است از نظر قابلیت‌ها، هزینه، زمان پاسخ‌گویی و دسترس‌پذیری با یکدیگر تفاوت داشته باشند.
 
-## Decision
+بنابراین، سامانه به سازوکاری متمرکز برای نگهداری اطلاعات مدل‌ها و انتخاب مدل مناسب برای هر درخواست نیاز دارد.
 
-We decided to use a centralized Model Registry to maintain information about available language models.
+## تصمیم (Decision)
 
-The Model Registry will store the following information:
+تصمیم گرفته شد که برای نگهداری اطلاعات مدل‌های زبانی موجود، از یک مخزن متمرکز مدل (Model Registry) استفاده شود.
 
-- Model name and identifier
-- Provider information
-- Model version
-- Supported capabilities
-- Context window size
-- Cost information
-- Availability status
+مخزن مدل، اطلاعات زیر را ذخیره خواهد کرد:
 
-A Model Selection component will use this information to select an appropriate model based on system requirements and selection policies.
+- نام و شناسه مدل.
+- اطلاعات ارائه‌دهنده.
+- نسخه مدل.
+- قابلیت‌های پشتیبانی‌شده.
+- اندازه پنجره زمینه (Context Window).
+- اطلاعات مربوط به هزینه.
+- وضعیت دسترس‌پذیری.
 
-The LLM Request Service will communicate with the selected provider through OpenRouter.
+یک مؤلفه انتخاب مدل (Model Selection) با استفاده از این اطلاعات، بر اساس الزامات سامانه و سیاست‌های انتخاب، مدل مناسب را برای هر درخواست انتخاب خواهد کرد.
 
-## Alternatives Considered
+سرویس درخواست‌های LLM از طریق OpenRouter با ارائه‌دهنده انتخاب‌شده ارتباط برقرار خواهد کرد.
 
-### 1. Hardcoded Model Selection
+## گزینه‌های بررسی‌شده (Alternatives Considered)
 
-Model names and configurations could be defined directly inside the application.
+### ۱. انتخاب مدل به‌صورت ثابت در کد (Hardcoded Model Selection)
 
-However, this approach makes model updates and configuration management more difficult.
+نام مدل‌ها و پیکربندی‌های آن‌ها می‌توانند مستقیماً در برنامه تعریف شوند.
 
-### 2. Centralized Model Registry
+بااین‌حال، این رویکرد به‌روزرسانی مدل‌ها و مدیریت پیکربندی‌ها را دشوارتر می‌کند.
 
-A centralized registry maintains model information in one place and allows the system to manage model configurations more easily.
+### ۲. مخزن متمرکز مدل (Centralized Model Registry)
 
-This option was selected because it provides better flexibility and maintainability.
+یک مخزن متمرکز، اطلاعات مدل‌ها را در یک محل نگهداری می‌کند و امکان مدیریت آسان‌تر پیکربندی مدل‌ها را برای سامانه فراهم می‌سازد.
 
-## Consequences
+این گزینه به دلیل فراهم‌کردن انعطاف‌پذیری و قابلیت نگهداری بیشتر انتخاب شد.
 
-### Positive Consequences
+## پیامدها (Consequences)
 
-- Centralized management of model information.
-- Easier addition and removal of models.
-- More flexible model selection.
-- Easier comparison of model capabilities and costs.
-- Reduced dependency on a single language model.
+### پیامدهای مثبت (Positive Consequences)
 
-### Negative Consequences
+- مدیریت متمرکز اطلاعات مدل‌ها.
+- سهولت بیشتر در افزودن و حذف مدل‌ها.
+- انعطاف‌پذیری بیشتر در انتخاب مدل.
+- سهولت مقایسه قابلیت‌ها و هزینه‌های مدل‌ها.
+- کاهش وابستگی به یک مدل زبانی واحد.
 
-- Additional architectural complexity.
-- The Model Registry requires regular updates.
-- Model selection policies need to be maintained.
+### پیامدهای منفی (Negative Consequences)
 
-## Conclusion
+- افزایش پیچیدگی معماری.
+- نیاز مخزن مدل به به‌روزرسانی منظم.
+- ضرورت نگهداری و به‌روزرسانی سیاست‌های انتخاب مدل.
 
-The centralized Model Registry and Model Selection approach provides a flexible and maintainable solution for managing language models in the AI Document Intelligence system.
+## نتیجه‌گیری (Conclusion)
+
+رویکرد استفاده از مخزن متمرکز مدل (Model Registry) و مؤلفه انتخاب مدل (Model Selection)، راهکاری انعطاف‌پذیر و قابل نگهداری برای مدیریت مدل‌های زبانی در سامانه هوشمند پردازش اسناد فراهم می‌کند.
