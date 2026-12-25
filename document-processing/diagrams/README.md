@@ -1,3 +1,3 @@
-# Diagrams
+# نمودارها
 
-This folder contains architecture diagrams and workflow diagrams for the Document Processing & Model Management component.
+این پوشه شامل نمودارهای معماری و نمودارهای گردش کار (Workflow Diagrams) مربوط به مؤلفه پردازش اسناد و مدیریت مدل‌ها (Document Processing & Model Management) است.
