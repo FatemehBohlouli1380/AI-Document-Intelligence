@@ -1,3 +1,3 @@
-# Scripts
+# اسکریپت‌ها
 
-This folder contains Python scripts for document extraction, text processing, and integration with AI models.
+این پوشه شامل اسکریپت‌های پایتون برای استخراج اسناد، پردازش متن و یکپارچه‌سازی با مدل‌های هوش مصنوعی (AI Models) است.
