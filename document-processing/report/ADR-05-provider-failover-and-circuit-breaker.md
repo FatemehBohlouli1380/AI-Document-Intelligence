@@ -1,110 +1,110 @@
-# ADR-05: Provider Failover and Circuit Breaker
+# ADR-05: انتقال به مسیر جایگزین ارائه‌دهنده و مدارشکن
 
-- **Status:** Proposed
-- **Decision Category:** Availability Management
-- **Date:** December 2026
+- **وضعیت (Status):** پیشنهادی (Proposed)
+- **دسته‌بندی تصمیم (Decision Category):** مدیریت دسترس‌پذیری (Availability Management)
+- **تاریخ (Date):** دسامبر ۲۰۲۶
 
-## 1. Context
+## ۱. زمینه (Context)
 
-The AI Document Intelligence platform depends on OpenRouter to access external Large Language Models.
+پلتفرم هوشمند پردازش اسناد (AI Document Intelligence) برای دسترسی به مدل‌های زبانی بزرگ (LLMs) خارجی به OpenRouter وابسته است.
 
-Model providers may experience temporary outages, network failures, timeouts, or rate limits. These failures can interrupt user requests and negatively affect service availability.
+ارائه‌دهندگان مدل ممکن است با قطعی‌های موقت، اختلالات شبکه، اتمام مهلت پاسخ‌گویی (Timeout) یا محدودیت نرخ درخواست مواجه شوند. این مشکلات می‌توانند درخواست‌های کاربران را مختل کرده و دسترس‌پذیری سرویس را کاهش دهند.
 
-Repeatedly sending requests to an unavailable provider can also increase latency, waste resources, and overload the system.
+ارسال مکرر درخواست‌ها به یک ارائه‌دهنده در دسترس‌نبودن آن، می‌تواند زمان پاسخ‌گویی را افزایش دهد، منابع را هدر دهد و فشار بیشتری بر سامانه وارد کند.
 
-Therefore, the platform requires a reliable failover and failure-isolation strategy.
+بنابراین، پلتفرم به راهبردی قابل‌اعتماد برای انتقال به مسیر جایگزین (Failover) و ایزوله‌سازی خطاها نیاز دارد.
 
-## 2. Decision
+## ۲. تصمیم (Decision)
 
-The platform will implement a two-layer failover strategy.
+پلتفرم، راهبرد انتقال به مسیر جایگزین را در دو سطح پیاده‌سازی خواهد کرد.
 
-### Layer 1: OpenRouter Model Fallback
+### سطح اول: استفاده از مدل جایگزین در OpenRouter (OpenRouter Model Fallback)
 
-The LLM Request Management Service may submit multiple eligible model options through OpenRouter's supported `models` fallback configuration.
+سرویس مدیریت درخواست‌های LLM می‌تواند چندین گزینه مدل واجد شرایط را از طریق پیکربندی جایگزین `models` که توسط OpenRouter پشتیبانی می‌شود، ارسال کند.
 
-OpenRouter can attempt alternative models when an eligible failure occurs.
+در صورت وقوع خطای واجد شرایط، OpenRouter می‌تواند استفاده از مدل‌های جایگزین را امتحان کند.
 
-All fallback models must satisfy the platform's pricing, capability, and privacy policies.
+تمام مدل‌های جایگزین باید با سیاست‌های قیمت‌گذاری، قابلیت‌ها و حریم خصوصی پلتفرم سازگار باشند.
 
-### Layer 2: Application-Level Circuit Breaker
+### سطح دوم: مدارشکن در سطح برنامه کاربردی (Application-Level Circuit Breaker)
 
-The application will implement a Circuit Breaker in the LLM Request Management Service.
+برنامه کاربردی، سازوکار مدارشکن (Circuit Breaker) را در سرویس مدیریت درخواست‌های LLM پیاده‌سازی خواهد کرد.
 
-The Circuit Breaker will use three states:
+مدارشکن از سه وضعیت استفاده می‌کند:
 
-- **Closed:** Requests are sent to the selected provider normally.
-- **Open:** Requests to the failing provider are temporarily blocked.
-- **Half-Open:** A limited number of test requests are allowed to check recovery.
+- **بسته (Closed):** درخواست‌ها به‌صورت عادی به ارائه‌دهنده انتخاب‌شده ارسال می‌شوند.
+- **باز (Open):** ارسال درخواست به ارائه‌دهنده‌ای که با مشکل مواجه شده است، به‌طور موقت مسدود می‌شود.
+- **نیمه‌باز (Half-Open):** تعداد محدودی درخواست آزمایشی برای بررسی بازیابی سرویس مجاز خواهد بود.
 
-If the primary provider continues to fail, the application selects an approved fallback model or provider.
+اگر ارائه‌دهنده اصلی همچنان با خطا مواجه شود، برنامه کاربردی یک مدل یا ارائه‌دهنده جایگزینِ تأییدشده را انتخاب می‌کند.
 
-Retry attempts will use exponential backoff and randomized delays.
+تلاش‌های مجدد (Retries) با استفاده از تأخیر نمایی (Exponential Backoff) و تأخیرهای تصادفی انجام خواهند شد.
 
-HTTP 429 responses will respect the `Retry-After` header when available. HTTP 402 responses will trigger billing-related handling rather than repeated transient retries.
+در صورت دریافت پاسخ HTTP 429، چنانچه سربرگ `Retry-After` موجود باشد، سامانه باید از مقدار آن پیروی کند. پاسخ‌های HTTP 402 نیز به‌جای تلاش‌های مجدد مکرر و موقت، موجب اجرای سازوکارهای رسیدگی به مسائل مربوط به پرداخت و صورت‌حساب خواهند شد.
 
-## 3. Alternatives Considered
+## ۳. گزینه‌های بررسی‌شده (Alternatives Considered)
 
-### Alternative A: Retry Without Circuit Breaker
+### گزینه A: تلاش مجدد بدون استفاده از مدارشکن (Retry Without Circuit Breaker)
 
-The application would retry failed requests without monitoring provider health.
+برنامه کاربردی، درخواست‌های ناموفق را بدون پایش وضعیت سلامت ارائه‌دهندگان، مجدداً ارسال می‌کند.
 
-**Advantages:**
-- Simple implementation.
-- Minimal state management.
+**مزایا (Advantages):**
+- پیاده‌سازی ساده.
+- نیاز حداقلی به مدیریت وضعیت.
 
-**Disadvantages:**
-- Repeated requests to unavailable providers.
-- Increased latency and resource consumption.
-- Risk of cascading failures.
+**معایب (Disadvantages):**
+- ارسال مکرر درخواست‌ها به ارائه‌دهندگان در دسترس‌نبودنی.
+- افزایش زمان پاسخ‌گویی و مصرف منابع.
+- خطر بروز خرابی‌های زنجیره‌ای (Cascading Failures).
 
-### Alternative B: Application-Level Circuit Breaker Only
+### گزینه B: استفاده صرف از مدارشکن در سطح برنامه کاربردی (Application-Level Circuit Breaker Only)
 
-The application would manage all provider failures without using OpenRouter model fallback.
+برنامه کاربردی تمام خطاهای ارائه‌دهندگان را بدون استفاده از قابلیت جایگزینی مدل در OpenRouter مدیریت می‌کند.
 
-**Advantages:**
-- Centralized application control.
-- Customizable failure policies.
+**مزایا (Advantages):**
+- کنترل متمرکز در سطح برنامه کاربردی.
+- امکان سفارشی‌سازی سیاست‌های مدیریت خطا.
 
-**Disadvantages:**
-- More application-side routing complexity.
-- Less use of OpenRouter's built-in fallback capabilities.
+**معایب (Disadvantages):**
+- پیچیدگی بیشتر در مسیریابی درخواست‌ها در سمت برنامه کاربردی.
+- استفاده کمتر از قابلیت‌های جایگزینی داخلی OpenRouter.
 
-### Alternative C: Two-Layer Failover (Selected)
+### گزینه C: انتقال به مسیر جایگزین در دو سطح (Two-Layer Failover) ـ گزینه انتخاب‌شده
 
-The system combines OpenRouter model fallback with application-level Circuit Breaker and retry policies.
+سامانه، قابلیت جایگزینی مدل در OpenRouter را با سازوکار مدارشکن و سیاست‌های تلاش مجدد در سطح برنامه کاربردی ترکیب می‌کند.
 
-**Advantages:**
-- Multiple recovery mechanisms.
-- Better isolation of provider failures.
-- Improved reliability and operational control.
+**مزایا (Advantages):**
+- برخورداری از چند سازوکار برای بازیابی سرویس.
+- ایزوله‌سازی بهتر خطاهای ارائه‌دهندگان.
+- بهبود قابلیت اطمینان و کنترل عملیاتی.
 
-**Disadvantages:**
-- More complex failure handling.
-- Requires careful coordination to avoid duplicate retries.
+**معایب (Disadvantages):**
+- پیچیدگی بیشتر در مدیریت خطاها.
+- نیاز به هماهنگی دقیق برای جلوگیری از تلاش‌های مجدد تکراری.
 
-## 4. Consequences
+## ۴. پیامدها (Consequences)
 
-### Positive Consequences
+### پیامدهای مثبت (Positive Consequences)
 
-- Reduces the impact of provider outages.
-- Prevents repeated requests to unhealthy providers.
-- Improves request recovery and service reliability.
-- Supports multiple approved models and providers.
+- کاهش تأثیر قطعی ارائه‌دهندگان بر عملکرد سامانه.
+- جلوگیری از ارسال مکرر درخواست‌ها به ارائه‌دهندگان ناسالم.
+- بهبود بازیابی درخواست‌ها و قابلیت اطمینان سرویس.
+- پشتیبانی از چندین مدل و ارائه‌دهنده تأییدشده.
 
-### Negative Consequences
+### پیامدهای منفی (Negative Consequences)
 
-- Requires monitoring provider health.
-- Adds operational complexity.
-- Fallback models may have different costs, latency, or response quality.
+- نیاز به پایش وضعیت سلامت ارائه‌دهندگان.
+- افزایش پیچیدگی عملیاتی.
+- احتمال تفاوت مدل‌های جایگزین از نظر هزینه، زمان پاسخ‌گویی یا کیفیت پاسخ.
 
-## 5. Implementation Considerations
+## ۵. ملاحظات پیاده‌سازی (Implementation Considerations)
 
-The LLM Request Management Service will track provider failures, timeouts, and recovery status.
+سرویس مدیریت درخواست‌های LLM، خطاهای ارائه‌دهندگان، اتمام مهلت پاسخ‌گویی و وضعیت بازیابی آن‌ها را ثبت و پایش خواهد کرد.
 
-Circuit Breaker thresholds, retry limits, and backoff intervals will be configurable.
+آستانه‌های مدارشکن (Circuit Breaker Thresholds)، محدودیت تعداد تلاش‌های مجدد (Retry Limits) و بازه‌های تأخیر (Backoff Intervals) قابل پیکربندی خواهند بود.
 
-The system will monitor fallback frequency, provider error rates, and request latency.
+سامانه، دفعات استفاده از مسیر جایگزین (Fallback Frequency)، نرخ خطاهای ارائه‌دهندگان و زمان پاسخ‌گویی درخواست‌ها را پایش خواهد کرد.
 
-Fallback requests must preserve tenant privacy requirements, model compatibility, and configured price limits.
+درخواست‌های جایگزین باید الزامات حریم خصوصی مستأجران (Tenant Privacy Requirements)، سازگاری مدل‌ها و محدودیت‌های قیمت‌گذاری پیکربندی‌شده را رعایت کنند.
 
-The implementation must prevent uncontrolled retry loops between OpenRouter and the application layer.
+پیاده‌سازی باید از ایجاد حلقه‌های کنترل‌نشده تلاش مجدد میان OpenRouter و لایه برنامه کاربردی جلوگیری کند.
