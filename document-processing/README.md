@@ -1,9 +1,9 @@
-# Document Processing & Model Management
+# پردازش اسناد و مدیریت مدل‌ها
 
-This section contains the document processing and AI model management components of the AI Document Intelligence project.
+این بخش شامل مؤلفه‌های پردازش اسناد و مدیریت مدل‌های هوش مصنوعی در پروژه هوشمندسازی اسناد (AI Document Intelligence) است.
 
-Main responsibilities:
-- PDF and Word text extraction
-- Document chunking
-- Model management
-- OpenRouter API integration
+**مسئولیت‌های اصلی:**
+- استخراج متن از اسناد PDF و Word
+- قطعه‌بندی اسناد (Document Chunking)
+- مدیریت مدل‌ها (Model Management)
+- یکپارچه‌سازی با API سرویس OpenRouter
