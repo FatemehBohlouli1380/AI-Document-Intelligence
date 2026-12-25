@@ -1,98 +1,100 @@
-# ADR-03: Cost-Based Model Routing
+# ADR-03: مسیریابی مدل‌ها بر اساس هزینه
 
-- **Status:** Proposed
-- **Decision Category:** Cost Management
-- **Date:** December 2026
+- **وضعیت (Status):** پیشنهادی (Proposed)
+- **دسته‌بندی تصمیم (Decision Category):** مدیریت هزینه (Cost Management)
+- **تاریخ (Date):** دسامبر ۲۰۲۶
 
-## 1. Context
+## ۱. زمینه (Context)
 
-The AI Document Intelligence platform uses external Large Language Models through OpenRouter to support document summarization, question answering, and information extraction.
+پلتفرم هوشمند پردازش اسناد (AI Document Intelligence) برای پشتیبانی از خلاصه‌سازی اسناد، پاسخ‌گویی به پرسش‌ها و استخراج اطلاعات، از طریق OpenRouter از مدل‌های زبانی بزرگ (LLMs) خارجی استفاده می‌کند.
 
-Different models have different pricing, capabilities, response times, and availability levels.
+مدل‌های مختلف از نظر قیمت‌گذاری، قابلیت‌ها، زمان پاسخ‌گویی و سطح دسترس‌پذیری با یکدیگر تفاوت دارند.
 
-Using expensive models for every request can significantly increase operating costs, especially as the platform grows from K10 to M1.
+استفاده از مدل‌های گران‌قیمت برای تمام درخواست‌ها می‌تواند هزینه‌های عملیاتی را به میزان قابل‌توجهی افزایش دهد؛ به‌ویژه با رشد پلتفرم از K10 به M1.
 
-Therefore, the platform requires a model routing strategy that balances cost, quality, and performance.
+بنابراین، پلتفرم به راهبردی برای مسیریابی مدل‌ها نیاز دارد که میان هزینه، کیفیت و عملکرد تعادل برقرار کند.
 
-## 2. Decision
+## ۲. تصمیم (Decision)
 
-The platform will implement a centralized cost-based model routing policy inside the LLM Request Management Service.
+پلتفرم، یک سیاست متمرکز برای مسیریابی مدل‌ها بر اساس هزینه را درون سرویس مدیریت درخواست‌های LLM (LLM Request Management Service) پیاده‌سازی خواهد کرد.
 
-The routing policy will classify requests into three complexity levels:
+این سیاست، درخواست‌ها را در سه سطح پیچیدگی دسته‌بندی می‌کند:
 
-1. **Low Complexity:** Simple questions, short summaries, and basic information extraction will use low-cost models.
-2. **Medium Complexity:** Standard document question answering and general analysis will use balanced models.
-3. **High Complexity:** Complex reasoning and difficult document analysis will use high-capability models.
+۱. **پیچیدگی کم (Low Complexity):** پرسش‌های ساده، خلاصه‌سازی‌های کوتاه و استخراج اطلاعات پایه با استفاده از مدل‌های کم‌هزینه انجام خواهند شد.
 
-The routing decision will consider:
+۲. **پیچیدگی متوسط (Medium Complexity):** پاسخ‌گویی به پرسش‌های معمول درباره اسناد و تحلیل‌های عمومی با استفاده از مدل‌هایی با قابلیت‌ها و هزینه متعادل انجام خواهند شد.
 
-- Estimated request complexity.
-- Model capabilities and context window.
-- Input and output token costs.
-- Provider availability and response latency.
-- Privacy and Zero Data Retention requirements.
+۳. **پیچیدگی زیاد (High Complexity):** استدلال پیچیده و تحلیل دشوار اسناد با استفاده از مدل‌های دارای قابلیت‌های پیشرفته انجام خواهند شد.
 
-The selected model must also satisfy the configured maximum price and approved provider policies.
+تصمیم‌گیری برای مسیریابی، عوامل زیر را در نظر خواهد گرفت:
 
-## 3. Alternatives Considered
+- پیچیدگی تخمینی درخواست.
+- قابلیت‌های مدل و اندازه پنجره زمینه (Context Window).
+- هزینه توکن‌های ورودی و خروجی.
+- دسترس‌پذیری ارائه‌دهنده و زمان پاسخ‌گویی.
+- الزامات حریم خصوصی و نگهداری صفر داده (Zero Data Retention).
 
-### Alternative A: Use One Fixed Model
+مدل انتخاب‌شده همچنین باید با حداکثر قیمت پیکربندی‌شده و سیاست‌های ارائه‌دهندگان تأییدشده مطابقت داشته باشد.
 
-All requests would be sent to a single model.
+## ۳. گزینه‌های بررسی‌شده (Alternatives Considered)
 
-**Advantages:**
-- Simple implementation.
-- Predictable model behavior.
+### گزینه A: استفاده از یک مدل ثابت (Use One Fixed Model)
 
-**Disadvantages:**
-- Higher costs for simple requests.
-- Limited flexibility when model availability changes.
+تمام درخواست‌ها به یک مدل واحد ارسال می‌شوند.
 
-### Alternative B: Random Model Selection
+**مزایا (Advantages):**
+- پیاده‌سازی ساده.
+- رفتار قابل پیش‌بینی مدل.
 
-The system would select a model without considering task complexity.
+**معایب (Disadvantages):**
+- هزینه بیشتر برای درخواست‌های ساده.
+- انعطاف‌پذیری محدود هنگام تغییر وضعیت دسترس‌پذیری مدل.
 
-**Advantages:**
-- Simple selection logic.
+### گزینه B: انتخاب تصادفی مدل (Random Model Selection)
 
-**Disadvantages:**
-- Unpredictable response quality.
-- No reliable cost optimization.
+سامانه بدون در نظر گرفتن پیچیدگی وظیفه، یک مدل را انتخاب می‌کند.
 
-### Alternative C: Cost-Based Model Routing (Selected)
+**مزایا (Advantages):**
+- منطق انتخاب ساده.
 
-The system selects models according to task complexity, pricing, capabilities, and availability.
+**معایب (Disadvantages):**
+- کیفیت پاسخ غیرقابل پیش‌بینی.
+- نبود بهینه‌سازی قابل اتکا برای هزینه.
 
-**Advantages:**
-- Better cost control.
-- Improved flexibility.
-- More appropriate model selection.
+### گزینه C: مسیریابی مدل‌ها بر اساس هزینه (Cost-Based Model Routing) ـ گزینه انتخاب‌شده
 
-**Disadvantages:**
-- Additional routing complexity.
-- Requires continuous model pricing and capability updates.
+سامانه مدل‌ها را بر اساس پیچیدگی وظیفه، قیمت‌گذاری، قابلیت‌ها و دسترس‌پذیری انتخاب می‌کند.
 
-## 4. Consequences
+**مزایا (Advantages):**
+- کنترل بهتر هزینه‌ها.
+- انعطاف‌پذیری بیشتر.
+- انتخاب مناسب‌تر مدل.
 
-### Positive Consequences
+**معایب (Disadvantages):**
+- افزایش پیچیدگی مسیریابی.
+- نیاز به به‌روزرسانی مستمر اطلاعات قیمت‌گذاری و قابلیت‌های مدل‌ها.
 
-- Reduces unnecessary LLM expenses.
-- Improves cost efficiency as user traffic grows.
-- Supports multiple model providers through OpenRouter.
-- Allows administrators to update routing policies centrally.
+## ۴. پیامدها (Consequences)
 
-### Negative Consequences
+### پیامدهای مثبت (Positive Consequences)
 
-- Requires model evaluation and routing maintenance.
-- Different models may produce different response formats or quality.
-- Incorrect complexity classification may affect response quality.
+- کاهش هزینه‌های غیرضروری استفاده از LLMها.
+- بهبود بهره‌وری هزینه با افزایش ترافیک کاربران.
+- پشتیبانی از چندین ارائه‌دهنده مدل از طریق OpenRouter.
+- امکان به‌روزرسانی متمرکز سیاست‌های مسیریابی توسط مدیران سامانه.
 
-## 5. Implementation Considerations
+### پیامدهای منفی (Negative Consequences)
 
-The Model Registry will store model identifiers, pricing information, capabilities, and provider constraints.
+- نیاز به ارزیابی مدل‌ها و نگهداری سیاست‌های مسیریابی.
+- احتمال تفاوت در قالب پاسخ‌ها یا کیفیت خروجی مدل‌های مختلف.
+- طبقه‌بندی نادرست پیچیدگی درخواست‌ها ممکن است بر کیفیت پاسخ تأثیر بگذارد.
 
-The LLM Request Management Service will apply routing policies before submitting requests to OpenRouter.
+## ۵. ملاحظات پیاده‌سازی (Implementation Considerations)
 
-Routing decisions and estimated costs will be logged for monitoring and future optimization.
+مخزن مدل (Model Registry)، شناسه مدل‌ها، اطلاعات قیمت‌گذاری، قابلیت‌ها و محدودیت‌های ارائه‌دهندگان را ذخیره خواهد کرد.
 
-New models must pass compatibility and quality evaluation before being added to production routing policies.
+سرویس مدیریت درخواست‌های LLM، پیش از ارسال درخواست‌ها به OpenRouter، سیاست‌های مسیریابی را اعمال خواهد کرد.
+
+تصمیم‌های مسیریابی و هزینه‌های تخمینی برای پایش و بهینه‌سازی‌های آینده ثبت خواهند شد.
+
+مدل‌های جدید پیش از اضافه‌شدن به سیاست‌های مسیریابی محیط عملیاتی (Production)، باید ارزیابی سازگاری و کیفیت را با موفقیت پشت سر بگذارند.
