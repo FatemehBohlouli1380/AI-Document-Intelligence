@@ -1,76 +1,78 @@
-# OpenRouter Cost Management Strategy
+# راهبرد مدیریت هزینه OpenRouter
 
-## 1. Introduction
+## ۱. مقدمه
 
-The AI Document Intelligence platform uses OpenRouter to access external Large Language Models (LLMs). Since LLM requests generate usage-based costs, the system requires a centralized cost management strategy.
+سامانه هوشمند پردازش اسناد (AI Document Intelligence) از OpenRouter برای دسترسی به مدل‌های زبانی بزرگ (LLMs) خارجی استفاده می‌کند. ازآنجاکه درخواست‌های ارسالی به مدل‌های زبانی بزرگ بر اساس میزان مصرف، هزینه ایجاد می‌کنند، سامانه به یک راهبرد متمرکز برای مدیریت هزینه نیاز دارد.
 
-The main objective is to control monthly AI expenses while maintaining acceptable response quality, availability, and user experience.
+هدف اصلی این راهبرد، کنترل هزینه‌های ماهانه هوش مصنوعی، همراه با حفظ کیفیت قابل‌قبول پاسخ‌ها، دسترس‌پذیری سامانه و تجربه کاربری مطلوب است.
 
-## 2. Provider and Model Price Policies
+## ۲. سیاست‌های قیمت‌گذاری ارائه‌دهندگان و مدل‌ها
 
-The LLM Request Management Service applies pricing policies before sending requests to OpenRouter.
+سرویس مدیریت درخواست‌های LLM، پیش از ارسال درخواست‌ها به OpenRouter، سیاست‌های قیمت‌گذاری را اعمال می‌کند.
 
-The following policies are used:
+سیاست‌های زیر مورد استفاده قرار می‌گیرند:
 
-- **Maximum Price (`max_price`):** Defines the maximum acceptable price for model requests.
-- **Provider Allowlist:** Specifies providers that are approved for use.
-- **Provider Denylist:** Blocks providers that do not satisfy cost, privacy, or reliability requirements.
-- **Price Floor:** Establishes a minimum pricing threshold when required by the routing policy.
+- **حداکثر قیمت (`max_price`):** حداکثر هزینه قابل‌قبول برای درخواست‌های مدل را تعیین می‌کند.
+- **فهرست مجاز ارائه‌دهندگان (Provider Allowlist):** ارائه‌دهندگانی را مشخص می‌کند که استفاده از آن‌ها تأیید شده است.
+- **فهرست مسدودشده ارائه‌دهندگان (Provider Denylist):** ارائه‌دهندگانی را که الزامات هزینه، حریم خصوصی یا قابلیت اطمینان را برآورده نمی‌کنند، مسدود می‌کند.
+- **حداقل قیمت (Price Floor):** در صورت نیاز و بر اساس سیاست مسیریابی، حداقل آستانه قیمت را تعیین می‌کند.
 
-These policies prevent unexpected provider selection and help keep LLM expenses within the defined budget.
+این سیاست‌ها از انتخاب غیرمنتظره ارائه‌دهندگان جلوگیری می‌کنند و به حفظ هزینه‌های استفاده از LLM در محدوده بودجه تعیین‌شده کمک می‌کنند.
 
-## 3. Multi-Level Model Routing
+## ۳. مسیریابی چندسطحی مدل‌ها
 
-The platform uses a multi-level routing strategy to select an appropriate model.
+سامانه از یک راهبرد مسیریابی چندسطحی برای انتخاب مدل مناسب استفاده می‌کند.
 
-1. **Level 1 – Low-Cost Models:** Simple tasks, short summaries, and basic questions are routed to low-cost models.
-2. **Level 2 – Balanced Models:** Normal document question-answering requests use models that provide a balance between cost and quality.
-3. **Level 3 – High-Capability Models:** Complex reasoning and difficult document analysis requests may use more capable models.
+۱. **سطح اول – مدل‌های کم‌هزینه (Low-Cost Models):** وظایف ساده، خلاصه‌سازی‌های کوتاه و پرسش‌های ابتدایی به مدل‌های کم‌هزینه ارجاع داده می‌شوند.
 
-The routing decision considers task complexity, model capabilities, response quality, availability, and estimated token cost.
+۲. **سطح دوم – مدل‌های متعادل (Balanced Models):** درخواست‌های معمول پرسش‌وپاسخ درباره اسناد، با استفاده از مدل‌هایی پردازش می‌شوند که تعادل مناسبی میان هزینه و کیفیت پاسخ برقرار می‌کنند.
 
-## 4. Caching Strategy
+۳. **سطح سوم – مدل‌های با قابلیت بالا (High-Capability Models):** درخواست‌های مربوط به استدلال پیچیده و تحلیل دشوار اسناد، در صورت نیاز، با استفاده از مدل‌های توانمندتر پردازش می‌شوند.
 
-Caching reduces repeated LLM requests and improves response time.
+تصمیم‌گیری برای مسیریابی بر اساس عواملی مانند پیچیدگی وظیفه، قابلیت‌های مدل، کیفیت پاسخ، دسترس‌پذیری و هزینه تخمینی توکن انجام می‌شود.
 
-The platform uses three caching approaches:
+## ۴. راهبرد استفاده از حافظه نهان (Caching Strategy)
 
-- **Exact Cache:** Stores responses for identical requests.
-- **Semantic Cache:** Reuses previous answers when a new question is sufficiently similar to an earlier question and the document context is unchanged.
-- **Prompt Cache:** Uses provider-supported prompt caching when available to reduce repeated input processing costs.
+استفاده از حافظه نهان، درخواست‌های تکراری به LLM را کاهش می‌دهد و زمان پاسخ‌گویی را بهبود می‌بخشد.
 
-Cache entries must respect tenant isolation, document permissions, and document version changes.
+سامانه از سه رویکرد برای استفاده از حافظه نهان بهره می‌گیرد:
 
-## 5. Per-User Token Quotas
+- **حافظه نهان دقیق (Exact Cache):** پاسخ‌های مربوط به درخواست‌های کاملاً یکسان را ذخیره می‌کند.
+- **حافظه نهان معنایی (Semantic Cache):** هنگامی که پرسش جدید به‌اندازه کافی به یک پرسش قبلی شباهت داشته باشد و زمینه سند تغییر نکرده باشد، پاسخ قبلی را مجدداً استفاده می‌کند.
+- **حافظه نهان پرامپت (Prompt Cache):** در صورت پشتیبانی ارائه‌دهنده، از قابلیت حافظه نهان پرامپت برای کاهش هزینه پردازش مجدد توکن‌های ورودی استفاده می‌کند.
 
-To prevent excessive usage, the platform defines token quotas for each user.
+مدخل‌های حافظه نهان باید الزامات جداسازی مستأجران (Tenant Isolation)، مجوزهای دسترسی به اسناد و تغییرات نسخه اسناد را رعایت کنند.
 
-The quota management policy includes:
+## ۵. سهمیه مصرف توکن برای هر کاربر (Per-User Token Quotas)
 
-- Maximum input tokens per request.
-- Maximum output tokens per request.
-- Daily token usage limits.
-- Monthly token usage limits.
-- Usage tracking per user and tenant.
+برای جلوگیری از مصرف بیش از حد، سامانه برای هر کاربر سهمیه مشخصی از مصرف توکن در نظر می‌گیرد.
 
-When a user reaches the configured quota, the system can reject additional requests or require an administrator to approve additional usage.
+سیاست مدیریت سهمیه شامل موارد زیر است:
 
-## 6. Budget Monitoring and Alerts
+- حداکثر تعداد توکن‌های ورودی برای هر درخواست.
+- حداکثر تعداد توکن‌های خروجی برای هر درخواست.
+- محدودیت مصرف روزانه توکن.
+- محدودیت مصرف ماهانه توکن.
+- ثبت و پایش میزان مصرف به تفکیک کاربر و مستأجر (Tenant).
 
-The LLM Request Management Service records token usage, selected models, provider information, and estimated request costs.
+هنگامی که کاربر به سهمیه تعیین‌شده خود می‌رسد، سامانه می‌تواند درخواست‌های بیشتر را رد کند یا تأیید مدیر سامانه را برای مصرف اضافی الزامی سازد.
 
-Administrators can monitor:
+## ۶. پایش بودجه و هشدارها
 
-- Daily and monthly LLM expenses.
-- Cost per user and tenant.
-- Cost per model and provider.
-- Cache hit rate.
-- Requests rejected by pricing or quota policies.
+سرویس مدیریت درخواست‌های LLM، میزان مصرف توکن، مدل‌های انتخاب‌شده، اطلاعات ارائه‌دهندگان و هزینه تخمینی هر درخواست را ثبت می‌کند.
 
-The system generates alerts when usage approaches predefined budget thresholds.
+مدیران سامانه می‌توانند موارد زیر را پایش کنند:
 
-## 7. Conclusion
+- هزینه‌های روزانه و ماهانه استفاده از LLM.
+- هزینه مصرف به تفکیک کاربر و مستأجر (Tenant).
+- هزینه استفاده از هر مدل و ارائه‌دهنده.
+- نرخ برخورد با حافظه نهان (Cache Hit Rate).
+- تعداد درخواست‌های ردشده بر اساس سیاست‌های قیمت‌گذاری یا سهمیه مصرف.
 
-The proposed cost management strategy combines provider restrictions, price limits, multi-level model routing, caching, and user quotas.
+هنگامی که میزان مصرف به آستانه‌های بودجه از پیش تعیین‌شده نزدیک شود، سامانه هشدارهای لازم را صادر می‌کند.
 
-These mechanisms help the platform control LLM expenses as it grows from K10 to M1 while maintaining service quality and predictable operating costs.
+## ۷. نتیجه‌گیری
+
+راهبرد پیشنهادی مدیریت هزینه، محدودیت‌های مربوط به ارائه‌دهندگان، تعیین سقف قیمت، مسیریابی چندسطحی مدل‌ها، استفاده از حافظه نهان و سهمیه‌بندی مصرف کاربران را با یکدیگر ترکیب می‌کند.
+
+این سازوکارها به سامانه کمک می‌کنند تا هم‌زمان با رشد از مقیاس K10 به M1، هزینه‌های استفاده از LLM را کنترل کند و کیفیت خدمات و پیش‌بینی‌پذیری هزینه‌های عملیاتی را حفظ کند.
