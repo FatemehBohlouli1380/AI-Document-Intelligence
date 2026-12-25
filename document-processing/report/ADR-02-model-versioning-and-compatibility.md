@@ -1,71 +1,72 @@
-# ADR-02: Model Versioning and Compatibility Management
+# ADR-02: نسخه‌بندی مدل و مدیریت سازگاری
 
-## Status
-Proposed
+## وضعیت (Status)
 
-## Context
+پیشنهادی (Proposed)
 
-The AI Document Intelligence system uses language models to generate answers based on document content.
+## زمینه (Context)
 
-Language models may change over time. New versions may introduce improvements, but they may also change response formats, behavior, capabilities, or performance.
+سامانه هوشمند پردازش اسناد (AI Document Intelligence) از مدل‌های زبانی برای تولید پاسخ بر اساس محتوای اسناد استفاده می‌کند.
 
-These changes can affect the consistency and reliability of the system.
+مدل‌های زبانی ممکن است در طول زمان تغییر کنند. نسخه‌های جدید ممکن است بهبودهایی به همراه داشته باشند، اما در عین حال می‌توانند قالب پاسخ‌ها، رفتار، قابلیت‌ها یا عملکرد مدل را نیز تغییر دهند.
 
-Therefore, the system needs a strategy for managing model versions and maintaining compatibility.
+این تغییرات می‌توانند بر سازگاری و قابلیت اطمینان سامانه تأثیر بگذارند.
 
-## Decision
+بنابراین، سامانه به راهبردی برای مدیریت نسخه‌های مدل و حفظ سازگاری نیاز دارد.
 
-We decided to implement a Model Versioning and Compatibility Management mechanism.
+## تصمیم (Decision)
 
-The system will use the following policies:
+تصمیم گرفته شد سازوکاری برای نسخه‌بندی مدل و مدیریت سازگاری (Model Versioning and Compatibility Management) پیاده‌سازی شود.
 
-- Maintain the version information of each registered model.
-- Record model capabilities and supported features.
-- Validate model compatibility before using a new version.
-- Use a controlled process when updating model versions.
-- Test new model versions before making them available in production.
-- Maintain a fallback model when the selected model becomes unavailable or incompatible.
+سامانه از سیاست‌های زیر استفاده خواهد کرد:
 
-The Model Registry will maintain model version information, while the Model Selection component will use compatibility information when selecting a model.
+- نگهداری اطلاعات نسخه هر یک از مدل‌های ثبت‌شده.
+- ثبت قابلیت‌های مدل‌ها و ویژگی‌های پشتیبانی‌شده توسط آن‌ها.
+- اعتبارسنجی سازگاری مدل پیش از استفاده از نسخه جدید.
+- استفاده از فرایندی کنترل‌شده هنگام به‌روزرسانی نسخه مدل‌ها.
+- آزمایش نسخه‌های جدید مدل پیش از در دسترس قرار گرفتن آن‌ها در محیط عملیاتی (Production).
+- نگهداری یک مدل جایگزین (Fallback Model) در صورت در دسترس نبودن یا ناسازگار شدن مدل انتخاب‌شده.
 
-OpenRouter will be used as the model provider access layer.
+مخزن مدل (Model Registry) اطلاعات نسخه مدل‌ها را نگهداری می‌کند؛ درحالی‌که مؤلفه انتخاب مدل (Model Selection) هنگام انتخاب مدل، از اطلاعات مربوط به سازگاری استفاده خواهد کرد.
 
-## Alternatives Considered
+OpenRouter به‌عنوان لایه دسترسی به ارائه‌دهندگان مدل مورد استفاده قرار خواهد گرفت.
 
-### 1. Automatic Model Updates
+## گزینه‌های بررسی‌شده (Alternatives Considered)
 
-The system could always use the latest available model version.
+### ۱. به‌روزرسانی خودکار نسخه مدل‌ها (Automatic Model Updates)
 
-However, automatic updates may introduce unexpected changes in model behavior and output formats.
+سامانه می‌تواند همواره از جدیدترین نسخه موجود مدل استفاده کند.
 
-### 2. Fixed Model Versions
+بااین‌حال، به‌روزرسانی خودکار ممکن است تغییرات پیش‌بینی‌نشده‌ای در رفتار مدل و قالب خروجی‌های آن ایجاد کند.
 
-The system could use fixed model versions without allowing updates.
+### ۲. استفاده از نسخه‌های ثابت مدل (Fixed Model Versions)
 
-This approach provides stability but limits access to improvements and newer capabilities.
+سامانه می‌تواند از نسخه‌های ثابت مدل‌ها استفاده کند و امکان به‌روزرسانی آن‌ها را نداشته باشد.
 
-### 3. Controlled Model Versioning
+این رویکرد پایداری را فراهم می‌کند، اما دسترسی به بهبودها و قابلیت‌های جدیدتر را محدود می‌سازد.
 
-The system maintains explicit version information and validates compatibility before applying updates.
+### ۳. نسخه‌بندی کنترل‌شده مدل‌ها (Controlled Model Versioning)
 
-This option was selected because it balances system stability and flexibility.
+سامانه اطلاعات نسخه‌ها را به‌صورت مشخص نگهداری می‌کند و پیش از اعمال به‌روزرسانی‌ها، سازگاری آن‌ها را اعتبارسنجی می‌کند.
 
-## Consequences
+این گزینه به دلیل ایجاد تعادل میان پایداری و انعطاف‌پذیری سامانه انتخاب شد.
 
-### Positive Consequences
+## پیامدها (Consequences)
 
-- Better control over model updates.
-- Improved consistency of generated responses.
-- Reduced risk of unexpected compatibility problems.
-- Easier rollback to a previous model version.
-- Better system reliability.
+### پیامدهای مثبت (Positive Consequences)
 
-### Negative Consequences
+- کنترل بهتر بر به‌روزرسانی مدل‌ها.
+- افزایش سازگاری پاسخ‌های تولیدشده.
+- کاهش خطر بروز مشکلات پیش‌بینی‌نشده در سازگاری.
+- سهولت بیشتر در بازگشت به نسخه قبلی مدل (Rollback).
+- افزایش قابلیت اطمینان سامانه.
 
-- Additional testing and maintenance are required.
-- Version information must be kept up to date.
-- Compatibility validation increases system complexity.
+### پیامدهای منفی (Negative Consequences)
 
-## Conclusion
+- نیاز به انجام آزمایش‌ها و نگهداری بیشتر.
+- ضرورت به‌روز نگه‌داشتن اطلاعات نسخه مدل‌ها.
+- افزایش پیچیدگی سامانه به دلیل اعتبارسنجی سازگاری.
 
-Controlled model versioning and compatibility management provide a reliable approach for maintaining consistent system behavior while allowing language models to evolve over time.
+## نتیجه‌گیری (Conclusion)
+
+نسخه‌بندی کنترل‌شده مدل‌ها و مدیریت سازگاری، رویکردی قابل اعتماد برای حفظ رفتار سازگار سامانه فراهم می‌کنند و در عین حال امکان تکامل مدل‌های زبانی در طول زمان را نیز در اختیار سامانه قرار می‌دهند.
