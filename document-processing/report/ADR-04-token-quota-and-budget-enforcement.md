@@ -1,103 +1,103 @@
-# ADR-04: Token Quota and Budget Enforcement
+# ADR-04: سهمیه مصرف توکن و اعمال محدودیت بودجه
 
-- **Status:** Proposed
-- **Decision Category:** Cost Management
-- **Date:** December 2026
+- **وضعیت (Status):** پیشنهادی (Proposed)
+- **دسته‌بندی تصمیم (Decision Category):** مدیریت هزینه (Cost Management)
+- **تاریخ (Date):** دسامبر ۲۰۲۶
 
-## 1. Context
+## ۱. زمینه (Context)
 
-The AI Document Intelligence platform provides LLM-powered document processing and question answering.
+پلتفرم هوشمند پردازش اسناد (AI Document Intelligence)، قابلیت پردازش اسناد و پاسخ‌گویی به پرسش‌ها با استفاده از LLMها را فراهم می‌کند.
 
-As the number of users grows, uncontrolled token consumption can cause unpredictable operating costs.
+با افزایش تعداد کاربران، مصرف کنترل‌نشده توکن‌ها می‌تواند هزینه‌های عملیاتی پیش‌بینی‌نشده‌ای ایجاد کند.
 
-A small number of users or tenants may generate a large volume of requests and consume a disproportionate share of the monthly LLM budget.
+تعداد محدودی از کاربران یا مستأجران (Tenants) ممکن است حجم زیادی از درخواست‌ها را تولید کرده و سهم نامتناسبی از بودجه ماهانه LLM را مصرف کنند.
 
-Therefore, the platform requires a centralized mechanism to monitor and enforce token quotas and budget limits.
+بنابراین، پلتفرم به سازوکاری متمرکز برای پایش و اعمال سهمیه‌های مصرف توکن و محدودیت‌های بودجه نیاز دارد.
 
-## 2. Decision
+## ۲. تصمیم (Decision)
 
-The platform will implement centralized token quota and budget enforcement within the LLM Request Management Service.
+پلتفرم، سازوکاری متمرکز برای سهمیه‌بندی مصرف توکن و اعمال محدودیت بودجه را در سرویس مدیریت درخواست‌های LLM (LLM Request Management Service) پیاده‌سازی خواهد کرد.
 
-The policy will include:
+این سیاست شامل موارد زیر خواهد بود:
 
-- Maximum input tokens per request.
-- Maximum output tokens per request.
-- Daily token quotas per user.
-- Monthly token quotas per user.
-- Usage limits per tenant.
-- Global monthly LLM spending limits.
+- حداکثر تعداد توکن‌های ورودی برای هر درخواست.
+- حداکثر تعداد توکن‌های خروجی برای هر درخواست.
+- سهمیه روزانه مصرف توکن برای هر کاربر.
+- سهمیه ماهانه مصرف توکن برای هر کاربر.
+- محدودیت مصرف برای هر مستأجر (Tenant).
+- محدودیت کلی هزینه ماهانه LLM.
 
-Before submitting an LLM request, the system checks the user's and tenant's remaining quota.
+پیش از ارسال درخواست به LLM، سامانه سهمیه باقی‌مانده کاربر و مستأجر مربوطه را بررسی می‌کند.
 
-After the request completes, actual token usage and estimated cost are recorded.
+پس از تکمیل درخواست، میزان واقعی مصرف توکن و هزینه تخمینی ثبت می‌شود.
 
-The platform will use Redis for fast quota checks and PostgreSQL for persistent usage records and billing reports.
+پلتفرم برای بررسی سریع سهمیه‌ها از Redis و برای نگهداری سوابق دائمی مصرف و گزارش‌های هزینه از PostgreSQL استفاده خواهد کرد.
 
-When a quota is exceeded, the request will be rejected with a clear usage-limit message unless an administrator has approved additional capacity.
+در صورت عبور از سهمیه تعیین‌شده، درخواست با نمایش پیامی روشن درباره محدودیت مصرف رد خواهد شد؛ مگر اینکه مدیر سامانه ظرفیت مصرف بیشتری را تأیید کرده باشد.
 
-## 3. Alternatives Considered
+## ۳. گزینه‌های بررسی‌شده (Alternatives Considered)
 
-### Alternative A: No Usage Limits
+### گزینه A: بدون محدودیت مصرف (No Usage Limits)
 
-Allow users to submit unlimited LLM requests.
+به کاربران اجازه داده می‌شود بدون هیچ محدودیتی درخواست‌های LLM ارسال کنند.
 
-**Advantages:**
-- Simple implementation.
-- No restrictions on user activity.
+**مزایا (Advantages):**
+- پیاده‌سازی ساده.
+- نبود محدودیت برای فعالیت کاربران.
 
-**Disadvantages:**
-- Unpredictable operating costs.
-- Increased risk of abuse.
-- Difficult budget forecasting.
+**معایب (Disadvantages):**
+- هزینه‌های عملیاتی پیش‌بینی‌ناپذیر.
+- افزایش خطر سوءاستفاده.
+- دشواری پیش‌بینی بودجه.
 
-### Alternative B: Manual Usage Monitoring
+### گزینه B: پایش دستی مصرف (Manual Usage Monitoring)
 
-Administrators periodically review token consumption and intervene when necessary.
+مدیران سامانه به‌صورت دوره‌ای میزان مصرف توکن‌ها را بررسی کرده و در صورت نیاز مداخله می‌کنند.
 
-**Advantages:**
-- Low initial implementation complexity.
+**مزایا (Advantages):**
+- پیچیدگی اولیه کمتر در پیاده‌سازی.
 
-**Disadvantages:**
-- Slow response to excessive usage.
-- Limited protection against sudden cost increases.
+**معایب (Disadvantages):**
+- واکنش کند به مصرف بیش از حد.
+- حفاظت محدود در برابر افزایش ناگهانی هزینه‌ها.
 
-### Alternative C: Centralized Automated Quota Enforcement (Selected)
+### گزینه C: اعمال خودکار و متمرکز سهمیه‌ها (Centralized Automated Quota Enforcement) ـ گزینه انتخاب‌شده
 
-The system automatically checks and enforces quotas before LLM requests are processed.
+سامانه پیش از پردازش درخواست‌های LLM، سهمیه‌ها را به‌صورت خودکار بررسی و اعمال می‌کند.
 
-**Advantages:**
-- Predictable cost management.
-- Better tenant isolation.
-- Immediate enforcement.
-- Supports growth from K10 to M1.
+**مزایا (Advantages):**
+- مدیریت قابل پیش‌بینی هزینه‌ها.
+- جداسازی بهتر مستأجران.
+- اعمال فوری محدودیت‌ها.
+- پشتیبانی از رشد سامانه از K10 تا M1.
 
-**Disadvantages:**
-- Additional implementation complexity.
-- Requires synchronization between quota checks and usage records.
+**معایب (Disadvantages):**
+- افزایش پیچیدگی پیاده‌سازی.
+- نیاز به همگام‌سازی میان بررسی سهمیه‌ها و سوابق مصرف.
 
-## 4. Consequences
+## ۴. پیامدها (Consequences)
 
-### Positive Consequences
+### پیامدهای مثبت (Positive Consequences)
 
-- Prevents uncontrolled token consumption.
-- Supports monthly budget planning.
-- Improves fairness between users and tenants.
-- Provides administrators with detailed usage reports.
+- جلوگیری از مصرف کنترل‌نشده توکن‌ها.
+- پشتیبانی از برنامه‌ریزی بودجه ماهانه.
+- بهبود عدالت در توزیع منابع میان کاربران و مستأجران.
+- فراهم‌کردن گزارش‌های دقیق مصرف برای مدیران سامانه.
 
-### Negative Consequences
+### پیامدهای منفی (Negative Consequences)
 
-- Requires quota configuration and maintenance.
-- Users may experience request rejection after reaching limits.
-- Distributed quota enforcement requires careful consistency management.
+- نیاز به پیکربندی و نگهداری سهمیه‌ها.
+- احتمال رد درخواست‌های کاربران پس از رسیدن به محدودیت مصرف.
+- نیاز به مدیریت دقیق سازگاری و یکپارچگی داده‌ها در اعمال سهمیه‌ها به‌صورت توزیع‌شده.
 
-## 5. Implementation Considerations
+## ۵. ملاحظات پیاده‌سازی (Implementation Considerations)
 
-Redis will maintain frequently accessed quota counters to support fast request validation.
+Redis شمارنده‌های سهمیه‌ای را که به‌طور مکرر مورد دسترسی قرار می‌گیرند، نگهداری خواهد کرد تا اعتبارسنجی درخواست‌ها با سرعت بیشتری انجام شود.
 
-PostgreSQL will store persistent usage records, including user ID, tenant ID, model identifier, input tokens, output tokens, and estimated request cost.
+PostgreSQL سوابق دائمی مصرف را ذخیره خواهد کرد. این سوابق شامل شناسه کاربر (User ID)، شناسه مستأجر (Tenant ID)، شناسه مدل (Model Identifier)، تعداد توکن‌های ورودی، تعداد توکن‌های خروجی و هزینه تخمینی درخواست خواهند بود.
 
-Quota policies will be configurable by administrators.
+سیاست‌های سهمیه‌بندی توسط مدیران سامانه قابل پیکربندی خواهند بود.
 
-The system will generate alerts when global spending approaches predefined budget thresholds.
+سامانه هنگام نزدیک شدن هزینه‌های کلی به آستانه‌های بودجه از پیش تعیین‌شده، هشدارهایی تولید خواهد کرد.
 
-Quota enforcement must remain effective across multiple backend instances and distributed services.
+سازوکار اعمال سهمیه باید در تمام نمونه‌های بک‌اند (Backend Instances) و سرویس‌های توزیع‌شده به‌درستی و به‌صورت یکپارچه عمل کند.
