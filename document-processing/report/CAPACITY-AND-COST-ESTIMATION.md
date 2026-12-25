@@ -1,122 +1,135 @@
-# Capacity and Cost Estimation
+# برآورد ظرفیت و هزینه
 
-## 1. Introduction
+## ۱. مقدمه
 
-This section estimates the infrastructure capacity and Large Language Model (LLM) costs of the AI Document Intelligence platform at three growth stages:
+این بخش، ظرفیت زیرساخت و هزینه‌های مدل‌های زبانی بزرگ (LLM) سامانه هوشمند پردازش اسناد (AI Document Intelligence) را در سه مرحله از رشد سامانه برآورد می‌کند:
 
-- K10: 10,000 registered users.
-- K100: 100,000 registered users.
-- M1: 1,000,000 registered users.
+- **K10:** تعداد ۱۰٬۰۰۰ کاربر ثبت‌نام‌شده.
+- **K100:** تعداد ۱۰۰٬۰۰۰ کاربر ثبت‌نام‌شده.
+- **M1:** تعداد ۱٬۰۰۰٬۰۰۰ کاربر ثبت‌نام‌شده.
 
-The estimates support infrastructure planning, capacity management, and budget decisions. All figures are planning assumptions and must be validated through load testing and actual provider pricing.
+این برآوردها با هدف برنامه‌ریزی زیرساخت، مدیریت ظرفیت و تصمیم‌گیری‌های بودجه‌ای ارائه شده‌اند. تمام ارقام، فرضیات اولیه برای برنامه‌ریزی هستند و باید از طریق آزمون بار (Load Testing) و بررسی قیمت‌های واقعی ارائه‌دهندگان اعتبارسنجی شوند.
 
-## 2. Workload Assumptions
+## ۲. فرضیات مربوط به حجم کاری
 
-The following assumptions are used for the initial estimation:
+فرضیات زیر برای برآورد اولیه در نظر گرفته شده‌اند:
 
-| Parameter | K10 | K100 | M1 |
+| شاخص | K10 | K100 | M1 |
 |---|---:|---:|---:|
-| Registered users | 10,000 | 100,000 | 1,000,000 |
-| Daily Active Users (DAU) | 2,000 | 20,000 | 200,000 |
-| Average LLM requests per active user/day | 5 | 5 | 5 |
-| Daily LLM requests | 10,000 | 100,000 | 1,000,000 |
-| Average input tokens/request | 4,000 | 4,000 | 4,000 |
-| Average output tokens/request | 700 | 700 | 700 |
-| Exact/Semantic response cache hit rate | 30% | 35% | 40%
+| تعداد کاربران ثبت‌نام‌شده | ۱۰٬۰۰۰ | ۱۰۰٬۰۰۰ | ۱٬۰۰۰٬۰۰۰ |
+| تعداد کاربران فعال روزانه (DAU) | ۲٬۰۰۰ | ۲۰٬۰۰۰ | ۲۰۰٬۰۰۰ |
+| میانگین درخواست‌های LLM به‌ازای هر کاربر فعال در روز | ۵ | ۵ | ۵ |
+| تعداد درخواست‌های روزانه LLM | ۱۰٬۰۰۰ | ۱۰۰٬۰۰۰ | ۱٬۰۰۰٬۰۰۰ |
+| میانگین توکن‌های ورودی به‌ازای هر درخواست | ۴٬۰۰۰ | ۴٬۰۰۰ | ۴٬۰۰۰ |
+| میانگین توکن‌های خروجی به‌ازای هر درخواست | ۷۰۰ | ۷۰۰ | ۷۰۰ |
+| نرخ برخورد با حافظه نهان پاسخ دقیق و معنایی (Exact/Semantic Response Cache Hit Rate) | ۳۰٪ | ۳۵٪ | ۴۰٪ |
 
-The workload assumes 30 operating days per month. The exact/semantic response cache hit rate represents the percentage of requests served from the application-level response cache without sending a new generation request to the LLM. Therefore, cache hits reduce both input and output token consumption. Provider-side prompt caching is treated separately and is not included in the current cost reduction calculations.
-## 3. LLM Token Consumption
+در این مدل حجم کاری، ۳۰ روز فعالیت در ماه فرض شده است. نرخ برخورد با حافظه نهان پاسخ دقیق و معنایی نشان‌دهنده درصد درخواست‌هایی است که بدون ارسال درخواست جدید برای تولید پاسخ به LLM، از حافظه نهان در سطح برنامه کاربردی پاسخ داده می‌شوند. بنابراین، برخورد با حافظه نهان باعث کاهش مصرف هر دو نوع توکن ورودی و خروجی می‌شود.
 
-Monthly token consumption is estimated using the following formulas:
+حافظه نهان سمت ارائه‌دهنده (Provider-Side Prompt Caching) به‌صورت جداگانه در نظر گرفته شده و تخفیف‌های ناشی از آن در محاسبات فعلی کاهش هزینه لحاظ نشده‌اند.
 
-- Monthly Requests = DAU × Requests per User per Day × 30
-- Monthly Input Tokens = Monthly Requests × Average Input Tokens
-- Monthly Output Tokens = Monthly Requests × Average Output Tokens
-- Billable Input Tokens = Monthly Input Tokens × (1 − Exact/Semantic Cache Hit Rate)
-- Billable Output Tokens = Monthly Output Tokens × (1 − Exact/Semantic Cache Hit Rate)
-| Metric | K10 | K100 | M1 |
+## ۳. میزان مصرف توکن‌های مدل زبانی بزرگ (LLM)
+
+مصرف ماهانه توکن‌ها با استفاده از فرمول‌های زیر برآورد می‌شود:
+
+- تعداد درخواست‌های ماهانه = تعداد کاربران فعال روزانه (DAU) × تعداد درخواست‌ها به‌ازای هر کاربر در روز × ۳۰
+- تعداد توکن‌های ورودی ماهانه = تعداد درخواست‌های ماهانه × میانگین توکن‌های ورودی هر درخواست
+- تعداد توکن‌های خروجی ماهانه = تعداد درخواست‌های ماهانه × میانگین توکن‌های خروجی هر درخواست
+- تعداد توکن‌های ورودی قابل پرداخت = تعداد توکن‌های ورودی ماهانه × (۱ − نرخ برخورد با حافظه نهان پاسخ دقیق و معنایی)
+- تعداد توکن‌های خروجی قابل پرداخت = تعداد توکن‌های خروجی ماهانه × (۱ − نرخ برخورد با حافظه نهان پاسخ دقیق و معنایی)
+
+| شاخص | K10 | K100 | M1 |
 |---|---:|---:|---:|
-| Monthly requests | 300,000 | 3,000,000 | 30,000,000 |
-| Input tokens before cache | 1.2B | 12B | 120B |
-| Output tokens before cache | 210M | 2.1B | 21B |
-| Estimated billable input tokens | 840M | 7.8B | 72B |
-| Estimated billable output tokens | 147M | 1.365B | 12.6B |
+| تعداد درخواست‌های ماهانه | ۳۰۰٬۰۰۰ | ۳٬۰۰۰٬۰۰۰ | ۳۰٬۰۰۰٬۰۰۰ |
+| توکن‌های ورودی پیش از اعمال حافظه نهان | ۱٫۲B | ۱۲B | ۱۲۰B |
+| توکن‌های خروجی پیش از اعمال حافظه نهان | ۲۱۰M | ۲٫۱B | ۲۱B |
+| تعداد توکن‌های ورودی قابل پرداخت پس از اعمال حافظه نهان | ۸۴۰M | ۷٫۸B | ۷۲B |
+| تعداد توکن‌های خروجی قابل پرداخت پس از اعمال حافظه نهان | ۱۴۷M | ۱٫۳۶۵B | ۱۲٫۶B |
 
-## 4. Peak Concurrency and Infrastructure Throughput
+## ۴. هم‌زمانی اوج و توان عملیاتی زیرساخت
 
-Peak concurrency represents the estimated maximum number of requests being processed simultaneously.
+هم‌زمانی اوج (Peak Concurrency) نشان‌دهنده حداکثر تعداد تقریبی درخواست‌هایی است که انتظار می‌رود در یک بازه زمانی به‌طور هم‌زمان در حال پردازش باشند. این مقادیر بر اساس الگوی پیش‌بینی‌شده ترافیک و نیازهای اولیه پردازش سامانه تعیین شده‌اند و به‌عنوان اهداف اولیه ظرفیت در نظر گرفته می‌شوند.
 
-The following values are preliminary capacity targets:
+مقادیر زیر، اهداف اولیه ظرفیت زیرساخت هستند:
 
-| Metric | K10 | K100 | M1 |
+| شاخص | K10 | K100 | M1 |
 |---|---:|---:|---:|
-| Peak concurrent requests | 30 | 300 | 3,000 |
-| Target database operations/second | 20 | 200 | 2,000 |
-| Target queue throughput (jobs/second) | 5 | 50 | 500 |
-| Worker scaling | Small worker pool | Multiple worker pools | Distributed autoscaling worker pools |
+| حداکثر تعداد درخواست‌های هم‌زمان (Peak Concurrent Requests) | ۳۰ | ۳۰۰ | ۳٬۰۰۰ |
+| توان عملیاتی هدف پایگاه داده (عملیات در ثانیه) | ۲۰ | ۲۰۰ | ۲٬۰۰۰ |
+| توان عملیاتی هدف صف (وظایف در ثانیه) | ۵ | ۵۰ | ۵۰۰ |
+| راهبرد مقیاس‌پذیری کارگرهای پردازشی | یک مجموعه کوچک از کارگرهای پردازشی | چندین مجموعه از کارگرهای پردازشی | مجموعه‌های توزیع‌شده با مقیاس‌پذیری خودکار |
 
-These targets include capacity headroom for traffic spikes and background document-processing workloads. They require validation through load testing.
+این اهداف، ظرفیت مازاد لازم برای مدیریت افزایش ناگهانی ترافیک و بارهای کاری مربوط به پردازش اسناد در پس‌زمینه را نیز در نظر می‌گیرند. مقادیر فوق تخمین‌های اولیه هستند و باید از طریق آزمون بار (Load Testing) اعتبارسنجی شوند.
 
-## 5. Estimated Monthly OpenRouter Cost
+## ۵. برآورد هزینه ماهانه استفاده از OpenRouter
 
-For a simplified planning model, the following blended token prices are assumed:
+برای ساده‌سازی مدل برنامه‌ریزی هزینه، قیمت‌های ترکیبی زیر برای توکن‌ها در نظر گرفته شده‌اند:
 
-- Input tokens: $0.50 per million tokens.
-- Output tokens: $1.50 per million tokens.
+- توکن‌های ورودی: ۰٫۵۰ دلار به‌ازای هر یک میلیون توکن.
+- توکن‌های خروجی: ۱٫۵۰ دلار به‌ازای هر یک میلیون توکن.
 
-These are illustrative blended rates, not guaranteed OpenRouter prices. Actual costs depend on the selected models, providers, routing policies, and applicable caching discounts.
+این قیمت‌ها نرخ‌های ترکیبی فرضی برای برآورد اولیه هستند و قیمت‌های تضمین‌شده OpenRouter محسوب نمی‌شوند. هزینه واقعی به مدل‌های انتخاب‌شده، ارائه‌دهندگان، سیاست‌های مسیریابی و تخفیف‌های احتمالی حافظه نهان بستگی دارد.
 
-Estimated monthly LLM cost:
+**هزینه ماهانه تخمینی استفاده از LLM:**
 
-**LLM Cost = (Input Tokens / 1,000,000 × Input Price) + (Output Tokens / 1,000,000 × Output Price)**
+**هزینه LLM = (تعداد توکن‌های ورودی ÷ ۱٬۰۰۰٬۰۰۰ × قیمت توکن ورودی) + (تعداد توکن‌های خروجی ÷ ۱٬۰۰۰٬۰۰۰ × قیمت توکن خروجی)**
 
-| Metric | K10 | K100 | M1 |
+| شاخص | K10 | K100 | M1 |
 |---|---:|---:|---:|
-| Input token cost | $420 | $3,900 | $36,000 |
-| Output token cost | $220.50 | $2,047.50 | $18,900 |
-| Estimated monthly LLM cost | $640.50 | $5,947.50 | $54,900 |
+| هزینه توکن‌های ورودی | ۴۲۰ دلار | ۳٬۹۰۰ دلار | ۳۶٬۰۰۰ دلار |
+| هزینه توکن‌های خروجی | ۲۲۰٫۵۰ دلار | ۲٬۰۴۷٫۵۰ دلار | ۱۸٬۹۰۰ دلار |
+| **هزینه ماهانه تخمینی LLM** | **۶۴۰٫۵۰ دلار** | **۵٬۹۴۷٫۵۰ دلار** | **۵۴٬۹۰۰ دلار** |
 
-The calculation assumes that exact/semantic response cache hits eliminate the corresponding LLM generation requests, reducing both billable input and output tokens. Provider-side prompt caching discounts are not included in these estimates. Actual costs may be lower when providers offer prompt caching discounts or when more efficient models are selected.
-## 6. Estimated Monthly Infrastructure Cost
+در این محاسبات فرض شده است که درخواست‌های پاسخ‌داده‌شده از طریق حافظه نهان پاسخ دقیق و معنایی (Exact/Semantic Response Cache) به درخواست‌های جدید برای تولید پاسخ توسط LLM نیازی ندارند. در نتیجه، تعداد توکن‌های ورودی و خروجی قابل پرداخت کاهش می‌یابد.
 
-The following infrastructure estimates cover application hosting, databases, storage, message queues, monitoring, and supporting services.
+تخفیف‌های مربوط به حافظه نهان سمت ارائه‌دهنده (Provider-Side Prompt Caching) در این برآوردها لحاظ نشده‌اند. در صورت ارائه تخفیف برای حافطه نهان درخواست (Prompt Caching) توسط ارائه‌دهندگان یا استفاده از مدل‌های کارآمدتر، هزینه واقعی می‌تواند کمتر از مقادیر برآوردشده باشد.
 
-| Infrastructure Component | K10 | K100 | M1 |
+## ۶. برآورد هزینه ماهانه زیرساخت
+
+برآوردهای زیرساختی ارائه‌شده، هزینه میزبانی برنامه کاربردی، پایگاه‌های داده، فضای ذخیره‌سازی، صف‌های پیام، سامانه پایش و سایر خدمات پشتیبان را پوشش می‌دهند.
+
+| مؤلفه زیرساخت | K10 | K100 | M1 |
 |---|---:|---:|---:|
-| Application and API services | Included | Included | Included |
-| Database and vector storage | Included | Included | Included |
-| Workers and message queue | Included | Included | Included |
-| Cache and monitoring | Included | Included | Included |
-| Estimated total monthly infrastructure cost | $1,500 | $8,000 | $45,000 |
+| میزبانی برنامه کاربردی و سرویس‌های API | لحاظ شده | لحاظ شده | لحاظ شده |
+| پایگاه داده و فضای ذخیره‌سازی برداری | لحاظ شده | لحاظ شده | لحاظ شده |
+| کارگرهای پردازشی و صف پیام | لحاظ شده | لحاظ شده | لحاظ شده |
+| حافظه نهان و سامانه پایش | لحاظ شده | لحاظ شده | لحاظ شده |
+| **مجموع هزینه ماهانه تخمینی زیرساخت** | **۱٬۵۰۰ دلار** | **۸٬۰۰۰ دلار** | **۴۵٬۰۰۰ دلار** |
 
-These are preliminary budget allowances rather than vendor quotations. Actual infrastructure costs depend on deployment region, resource specifications, storage retention, redundancy, and traffic patterns.
+این ارقام، تخصیص‌های بودجه‌ای اولیه هستند و نباید به‌عنوان پیش‌فاکتور یا قیمت قطعی ارائه‌دهندگان زیرساخت در نظر گرفته شوند. هزینه واقعی زیرساخت به منطقه استقرار، مشخصات منابع، مدت نگهداری داده‌ها، میزان افزونگی زیرساخت و الگوهای ترافیکی سامانه بستگی دارد.
 
-## 7. Total Estimated Monthly Cost
+## ۷. مجموع هزینه ماهانه تخمینی
 
-| Cost Category | K10 | K100 | M1 |
+| دسته‌بندی هزینه | K10 | K100 | M1 |
 |---|---:|---:|---:|
-| Infrastructure | $1,500 | $8,000 | $45,000 |
-| OpenRouter LLM usage | $640.50 | $5,947.50 | $54,900 |
-| **Estimated monthly total** | **$2,140.50** | **$13,947.50** | **$99,900** |
+| زیرساخت | ۱٬۵۰۰ دلار | ۸٬۰۰۰ دلار | ۴۵٬۰۰۰ دلار |
+| استفاده از LLM از طریق OpenRouter | ۶۴۰٫۵۰ دلار | ۵٬۹۴۷٫۵۰ دلار | ۵۴٬۹۰۰ دلار |
+| **مجموع هزینه ماهانه تخمینی** | **۲٬۱۴۰٫۵۰ دلار** | **۱۳٬۹۴۷٫۵۰ دلار** | **۹۹٬۹۰۰ دلار** |
 
-The estimates show that LLM usage becomes a major operating expense as the platform grows. Therefore, model routing, caching, quotas, and budget monitoring are essential architectural capabilities.
+این برآوردها نشان می‌دهند که با رشد سامانه، هزینه استفاده از مدل‌های زبانی بزرگ (LLM) به یکی از هزینه‌های اصلی عملیاتی تبدیل می‌شود. بنابراین، مسیریابی مدل‌ها (Model Routing)، استفاده از حافظه نهان (Caching)، تعیین سهمیه مصرف (Quota) و پایش بودجه، از قابلیت‌های ضروری معماری سامانه به شمار می‌روند.
 
-## 8. Cost Optimization and Capacity Planning
+## ۸. بهینه‌سازی هزینه و برنامه‌ریزی ظرفیت
 
-The platform applies the following strategies to control operating costs:
+سامانه برای کنترل هزینه‌های عملیاتی، راهبردهای زیر را به کار می‌گیرد:
 
-1. Route simple tasks to lower-cost models.
-2. Use exact and semantic response caching to avoid repeated LLM generation requests, and apply provider-side prompt caching where supported to reduce input token costs.
-3. Apply per-user and per-tenant token quotas.
-4. Scale document-processing workers independently from interactive services.
-5. Use database replicas and partitioning as data volume increases.
-6. Monitor queue depth, request latency, and provider utilization.
-7. Evaluate BYOK when direct provider access becomes economically beneficial.
+۱. هدایت وظایف ساده به مدل‌هایی با هزینه کمتر.
 
-## 9. Conclusion
+۲. استفاده از حافظه نهان پاسخ دقیق و معنایی (Exact/Semantic Response Caching) برای جلوگیری از ارسال درخواست‌های تکراری جهت تولید پاسخ توسط LLM و همچنین به‌کارگیری حافظه نهان درخواست (Prompt Caching) در سمت ارائه‌دهنده، در صورت پشتیبانی، با هدف کاهش هزینه توکن‌های ورودی.
 
-The capacity model provides an initial roadmap for scaling the platform from 10,000 to 1,000,000 registered users.
+۳. اعمال سهمیه مصرف توکن (Token Quota) به‌صورت جداگانه برای هر کاربر و هر مستأجر (Tenant).
 
-The estimates demonstrate the need for independently scalable services, controlled LLM usage, efficient caching, and continuous cost monitoring.
+۴. مقیاس‌پذیری مستقل کارگرهای پردازش اسناد از سرویس‌های تعاملی.
 
-All assumptions should be reviewed after load testing and updated using actual infrastructure measurements and current OpenRouter model pricing.
+۵. استفاده از نسخه‌های تکثیرشده پایگاه داده (Database Replicas) و پارتیشن‌بندی (Partitioning) هم‌زمان با افزایش حجم داده‌ها.
+
+۶. پایش عمق صف (Queue Depth)، تأخیر درخواست‌ها (Request Latency) و میزان استفاده از منابع ارائه‌دهندگان (Provider Utilization).
+
+۷. بررسی امکان استفاده از مدل BYOK (Bring Your Own Key) در زمانی که دسترسی مستقیم به ارائه‌دهندگان از نظر اقتصادی مقرون‌به‌صرفه‌تر باشد.
+
+## ۹. نتیجه‌گیری
+
+مدل برآورد ظرفیت، نقشه راه اولیه‌ای برای مقیاس‌پذیری سامانه از ۱۰٬۰۰۰ تا ۱٬۰۰۰٬۰۰۰ کاربر ثبت‌نام‌شده فراهم می‌کند.
+
+این برآوردها نشان‌دهنده ضرورت استفاده از سرویس‌هایی با قابلیت مقیاس‌پذیری مستقل، کنترل مصرف LLM، بهره‌گیری کارآمد از حافظه نهان و پایش مستمر هزینه‌ها هستند.
+
+تمام فرضیات باید پس از انجام آزمون بار (Load Testing) مورد بازبینی قرار گیرند و بر اساس اندازه‌گیری‌های واقعی زیرساخت و قیمت‌های به‌روز مدل‌های OpenRouter اصلاح شوند.
