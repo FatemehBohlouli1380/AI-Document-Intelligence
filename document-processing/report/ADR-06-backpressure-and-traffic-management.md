@@ -1,125 +1,125 @@
-# ADR-06: Backpressure and Traffic Management
+# ADR-06: کنترل فشار و مدیریت ترافیک
 
-- **Status:** Proposed
-- **Decision Category:** Availability Management
-- **Date:** December 2026
+- **وضعیت (Status):** پیشنهادی (Proposed)
+- **دسته‌بندی تصمیم (Decision Category):** مدیریت دسترس‌پذیری (Availability Management)
+- **تاریخ (Date):** دسامبر ۲۰۲۶
 
-## 1. Context
+## ۱. زمینه (Context)
 
-The AI Document Intelligence platform handles interactive user requests and asynchronous document-processing jobs.
+پلتفرم هوشمند پردازش اسناد (AI Document Intelligence)، درخواست‌های تعاملی کاربران و وظایف ناهمگام پردازش اسناد را مدیریت می‌کند.
 
-As the platform grows from K10 to M1, sudden traffic spikes may overload API services, databases, message queues, and document-processing workers.
+با رشد پلتفرم از K10 به M1، افزایش ناگهانی ترافیک ممکن است باعث وارد شدن بار بیش از حد به سرویس‌های API، پایگاه‌های داده، صف‌های پیام و کارگرهای پردازش اسناد شود.
 
-Without traffic control, excessive requests can cause increased latency, resource exhaustion, queue congestion, and cascading service failures.
+در نبود کنترل ترافیک، تعداد بیش از حد درخواست‌ها می‌تواند موجب افزایش زمان پاسخ‌گویی، اتمام منابع، ازدحام صف‌ها و خرابی‌های زنجیره‌ای سرویس‌ها شود.
 
-Therefore, the platform requires a traffic management strategy that protects system stability under high load.
+بنابراین، پلتفرم به راهبردی برای مدیریت ترافیک نیاز دارد تا پایداری سامانه را در شرایط بار زیاد حفظ کند.
 
-## 2. Decision
+## ۲. تصمیم (Decision)
 
-The platform will implement centralized traffic management and backpressure mechanisms.
+پلتفرم، سازوکارهای متمرکز مدیریت ترافیک و کنترل فشار (Backpressure) را پیاده‌سازی خواهد کرد.
 
-The strategy includes:
+این راهبرد شامل موارد زیر است:
 
-### API Gateway Rate Limiting
+### محدودسازی نرخ درخواست در درگاه API (API Gateway Rate Limiting)
 
-The API Gateway will enforce configurable request limits based on:
+درگاه API، محدودیت‌های قابل پیکربندی برای تعداد درخواست‌ها را بر اساس معیارهای زیر اعمال خواهد کرد:
 
-- User identity.
-- Tenant identity.
-- Request type.
-- Available service capacity.
+- هویت کاربر.
+- هویت مستأجر (Tenant).
+- نوع درخواست.
+- ظرفیت در دسترس سرویس.
 
-### Bounded Message Queues
+### صف‌های پیام با ظرفیت محدود (Bounded Message Queues)
 
-RabbitMQ queues will use configurable capacity and monitoring policies.
+صف‌های RabbitMQ از سیاست‌های قابل پیکربندی برای تعیین ظرفیت و پایش برخوردار خواهند بود.
 
-When queue depth approaches predefined limits, the system will reduce incoming background workload or delay job acceptance.
+هنگامی که عمق صف (Queue Depth) به محدودیت‌های از پیش تعیین‌شده نزدیک شود، سامانه حجم ورودی وظایف پردازش پس‌زمینه را کاهش می‌دهد یا پذیرش وظایف جدید را به تأخیر می‌اندازد.
 
-### Worker Concurrency Control
+### کنترل هم‌زمانی کارگرهای پردازشی (Worker Concurrency Control)
 
-Document-processing workers will scale according to queue depth, processing latency, and available infrastructure resources.
+کارگرهای پردازش اسناد متناسب با عمق صف، زمان تأخیر پردازش و منابع زیرساختی در دسترس، مقیاس‌پذیر خواهند بود.
 
-Worker concurrency will be limited to protect databases, object storage, and embedding services.
+تعداد پردازش‌های هم‌زمان کارگرها محدود می‌شود تا از پایگاه‌های داده، فضای ذخیره‌سازی اشیا و سرویس‌های تولید بردارهای تعبیه‌شده (Embedding Services) محافظت شود.
 
-### Admission Control
+### کنترل پذیرش درخواست (Admission Control)
 
-The platform will evaluate system capacity before accepting expensive or non-critical operations.
+پلتفرم پیش از پذیرش عملیات پرهزینه یا غیرضروری، ظرفیت سامانه را ارزیابی خواهد کرد.
 
-During overload, the system may temporarily reject requests or return a retry-later response.
+در شرایط اضافه‌بار (Overload)، سامانه ممکن است به‌طور موقت درخواست‌ها را رد کند یا پاسخی مبنی بر تلاش مجدد در زمان بعد ارائه دهد.
 
-### Priority-Based Processing
+### پردازش مبتنی بر اولویت (Priority-Based Processing)
 
-Interactive user requests will receive priority over non-urgent background processing where resource contention occurs.
+در صورت بروز رقابت بر سر منابع، درخواست‌های تعاملی کاربران نسبت به وظایف غیرضروری پردازش پس‌زمینه در اولویت قرار خواهند گرفت.
 
-Background document-processing jobs may be delayed without blocking interactive services.
+وظایف پردازش اسناد در پس‌زمینه می‌توانند بدون مسدود کردن سرویس‌های تعاملی، با تأخیر اجرا شوند.
 
-## 3. Alternatives Considered
+## ۳. گزینه‌های بررسی‌شده (Alternatives Considered)
 
-### Alternative A: Unlimited Request Acceptance
+### گزینه A: پذیرش درخواست‌ها بدون محدودیت (Unlimited Request Acceptance)
 
-The platform would accept all incoming requests without traffic limits.
+پلتفرم تمام درخواست‌های ورودی را بدون اعمال محدودیت ترافیکی می‌پذیرد.
 
-**Advantages:**
-- Simple implementation.
-- No immediate request rejection.
+**مزایا (Advantages):**
+- پیاده‌سازی ساده.
+- عدم رد فوری درخواست‌ها.
 
-**Disadvantages:**
-- High risk of resource exhaustion.
-- Uncontrolled queue growth.
-- Increased latency and potential service outages.
+**معایب (Disadvantages):**
+- خطر بالای اتمام منابع.
+- رشد کنترل‌نشده صف‌ها.
+- افزایش زمان پاسخ‌گویی و احتمال قطعی سرویس.
 
-### Alternative B: Fixed Global Rate Limiting
+### گزینه B: محدودسازی نرخ ثابت و سراسری (Fixed Global Rate Limiting)
 
-The platform would enforce one fixed request limit for all users and services.
+پلتفرم یک محدودیت ثابت برای نرخ درخواست‌ها در تمام کاربران و سرویس‌ها اعمال می‌کند.
 
-**Advantages:**
-- Easy to configure.
-- Predictable request volume.
+**مزایا (Advantages):**
+- پیکربندی آسان.
+- حجم درخواست‌های قابل پیش‌بینی.
 
-**Disadvantages:**
-- Does not account for different tenant usage patterns.
-- Cannot adapt effectively to changing infrastructure capacity.
-- May unnecessarily restrict low-cost operations.
+**معایب (Disadvantages):**
+- عدم توجه به الگوهای متفاوت مصرف در میان مستأجران.
+- ناتوانی در سازگاری مؤثر با تغییر ظرفیت زیرساخت.
+- احتمال محدود کردن غیرضروری عملیات کم‌هزینه.
 
-### Alternative C: Adaptive Backpressure and Admission Control (Selected)
+### گزینه C: کنترل فشار تطبیقی و کنترل پذیرش (Adaptive Backpressure and Admission Control) ـ گزینه انتخاب‌شده
 
-The platform combines rate limiting, bounded queues, worker concurrency control, and capacity-aware admission decisions.
+پلتفرم، محدودسازی نرخ درخواست، صف‌های با ظرفیت محدود، کنترل هم‌زمانی کارگرهای پردازشی و تصمیم‌گیری برای پذیرش درخواست‌ها بر اساس ظرفیت سامانه را با یکدیگر ترکیب می‌کند.
 
-**Advantages:**
-- Protects critical services.
-- Supports gradual scaling.
-- Improves system stability during traffic spikes.
-- Separates interactive and background workloads.
+**مزایا (Advantages):**
+- محافظت از سرویس‌های حیاتی.
+- پشتیبانی از مقیاس‌پذیری تدریجی.
+- بهبود پایداری سامانه هنگام افزایش ناگهانی ترافیک.
+- تفکیک بارهای کاری تعاملی و پردازش پس‌زمینه.
 
-**Disadvantages:**
-- Requires monitoring and configuration.
-- May temporarily delay or reject non-critical requests.
-- Adds operational complexity.
+**معایب (Disadvantages):**
+- نیاز به پایش و پیکربندی.
+- احتمال تأخیر موقت یا رد درخواست‌های غیرضروری.
+- افزایش پیچیدگی عملیاتی.
 
-## 4. Consequences
+## ۴. پیامدها (Consequences)
 
-### Positive Consequences
+### پیامدهای مثبت (Positive Consequences)
 
-- Reduces the risk of cascading failures.
-- Prevents uncontrolled queue growth.
-- Protects database and worker capacity.
-- Improves reliability during sudden traffic spikes.
-- Supports horizontal scaling from K10 to M1.
+- کاهش خطر بروز خرابی‌های زنجیره‌ای.
+- جلوگیری از رشد کنترل‌نشده صف‌ها.
+- محافظت از ظرفیت پایگاه‌های داده و کارگرهای پردازشی.
+- بهبود قابلیت اطمینان هنگام افزایش ناگهانی ترافیک.
+- پشتیبانی از مقیاس‌پذیری افقی از K10 تا M1.
 
-### Negative Consequences
+### پیامدهای منفی (Negative Consequences)
 
-- Some requests may be delayed or rejected during overload.
-- Requires capacity monitoring and alerting.
-- Adaptive policies require continuous tuning.
+- برخی درخواست‌ها ممکن است در شرایط اضافه‌بار با تأخیر مواجه شوند یا رد شوند.
+- نیاز به پایش ظرفیت و تنظیم هشدارها.
+- سیاست‌های تطبیقی به تنظیم و بهینه‌سازی مستمر نیاز دارند.
 
-## 5. Implementation Considerations
+## ۵. ملاحظات پیاده‌سازی (Implementation Considerations)
 
-The API Gateway will apply rate limits and admission control.
+درگاه API، محدودسازی نرخ درخواست و کنترل پذیرش را اعمال خواهد کرد.
 
-RabbitMQ queue depth and processing latency will be monitored continuously.
+عمق صف‌های RabbitMQ و زمان تأخیر پردازش به‌صورت پیوسته پایش خواهند شد.
 
-Worker pools will support controlled horizontal scaling.
+مجموعه‌های کارگرهای پردازشی (Worker Pools) از مقیاس‌پذیری افقی کنترل‌شده پشتیبانی خواهند کرد.
 
-The platform will expose metrics for rejected requests, queue waiting time, worker utilization, and service latency.
+پلتفرم، معیارهای عملکردی (Metrics) مربوط به درخواست‌های ردشده، زمان انتظار در صف، میزان استفاده از کارگرهای پردازشی و زمان تأخیر سرویس را در دسترس قرار خواهد داد.
 
-Thresholds for rate limiting, queue capacity, and worker concurrency will be established through load testing and updated as the platform grows.
+آستانه‌های مربوط به محدودسازی نرخ درخواست، ظرفیت صف‌ها و تعداد پردازش‌های هم‌زمان کارگرها از طریق آزمون بار (Load Testing) تعیین شده و هم‌زمان با رشد پلتفرم به‌روزرسانی خواهند شد.
